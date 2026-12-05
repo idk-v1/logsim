@@ -72,10 +72,10 @@ void LogicBlock::tick()
 	}
 }
 
-void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick, bool& found, LogicBlock** held)
+void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick, bool& found, LogicBlock** held, bool& expanded)
 {
 	for (auto& b : blocks)
-		b.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, held);
+		b.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, held, expanded);
 
 	bool mouseOverWhole = (!hidden && mousex >= bx && mousex <= bx + w && 
 		mousey >= by &&	mousey <= by + h);
@@ -104,6 +104,7 @@ void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, 
 	if (mouseOverExpand && clickOnce && blocks.size())
 	{
 		setExpand(!expand);
+		expanded = true;
 	}
 
 	if (label == BuiltInBlocks::Toggle) // toggle

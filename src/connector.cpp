@@ -43,7 +43,7 @@ void Connector::tick()
 	bport[bIndex].written = true;
 }
 
-void Connector::draw(SDL_Surface* surface)
+void Connector::draw(SDL_Surface* surface, bool first)
 {
 	if (a->isHidden() || b->isHidden())
 		return;
@@ -62,8 +62,17 @@ void Connector::draw(SDL_Surface* surface)
 	if (bIndex < 0)
 		bIndex &= ~0b10000000000000000000000000000000;
 
-	XYCoord p0 = a->getConnectionPos(aIndex, aIn);
-	XYCoord p1 = b->getConnectionPos(bIndex, bIn);
-	drawLineFromPoints(surface, p0.x, p0.y, p1.x, p1.y, 
-		aport[aIndex].data ? on : off);
+	if (aport[aIndex].data != first)
+	{
+		Uint32 color = (aport[aIndex].data ? on : off);
+		XYCoord p0 = a->getConnectionPos(aIndex, aIn);
+		XYCoord p1 = b->getConnectionPos(bIndex, bIn);
+		int offset = (p1.y - b->getPos().y) / 2;
+		drawLineFromPoints(surface, p0.x, p0.y, p1.x - offset, p0.y, color);
+		drawLineFromPoints(surface, p1.x - offset, p0.y, p1.x - offset, p1.y, color);
+		drawLineFromPoints(surface, p1.x - offset, p1.y, p1.x, p1.y, color);
+
+		//drawLineFromPoints(surface, p0.x, p0.y, p1.x, p1.y, 
+		//	aport[aIndex].data ? on : off);
+	}
 }

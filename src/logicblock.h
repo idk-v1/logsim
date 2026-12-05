@@ -67,7 +67,7 @@ struct LogicBlock
 
 	void tick();
 	void interact(int mousex, int mousey, int oldmousex, int oldmousey,
-		bool click, bool oldclick, bool& found, LogicBlock** held);
+		bool click, bool oldclick, bool& found, LogicBlock** held, bool& expand);
 
 	LogicBlock& add(const LogicBlock& block);
 

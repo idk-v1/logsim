@@ -14,7 +14,7 @@ struct Connector
 
 	void tick();
 
-	void draw(SDL_Surface* surface);
+	void draw(SDL_Surface* surface, bool first);
 
 	// i hate references
 	LogicBlock* a, * b;

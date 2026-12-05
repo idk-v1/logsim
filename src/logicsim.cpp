@@ -169,9 +169,10 @@ void LogicSim::tick()
 void LogicSim::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick)
 {
 	bool found = false;
+	bool expanded = false;
 	if (click)
-		board.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, &held);
-	if (found || needsRecalc)
+		board.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, &held, expanded);
+	if (found || expanded || needsRecalc)
 		recalc();
 	else
 		held = NULL;
@@ -183,14 +184,17 @@ void LogicSim::draw(SDL_Surface* surface)
 	if (!visibleWires)
 		return;
 
-	for (auto& c : connections)
-		c.draw(surface);
+	for (int i = 0; i < 2; ++i)
+	{
+		for (auto& c : connections)
+			c.draw(surface, !i);
 
-	for (auto& c : connectionsIn)
-		c.draw(surface);
+		for (auto& c : connectionsIn)
+			c.draw(surface, !i);
 
-	for (auto& c : connectionsOut)
-		c.draw(surface);
+		for (auto& c : connectionsOut)
+			c.draw(surface, !i);
+	}
 }
 
 void LogicSim::setZoom(int scale, int screenw, int screenh)

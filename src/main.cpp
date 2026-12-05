@@ -572,6 +572,10 @@ int main()
 
 	bool visableWires = true;
 
+	// hacky fix for oscillating flip flops at beginning
+	// idk how this fixes it
+	sim.reset();
+
 	while (running)
 	{
 		oldmousex = mousex;

@@ -176,7 +176,25 @@ PIXEL_FN void drawLineFromPoints(SDL_Surface* surface, Sint32 x0, Sint32 y0, Sin
 		}
 		y0 = max(y0, 0);
 		y1 = min(y1, surface->h - 1);
-		for (Sint32 y = y0; y <= y1; ++y)
+		Sint32 y = y0;
+		for (; y + 64 <= y1; y += 64)
+		{
+			for (int i = 0; i < 64; ++i)
+				setPixelUC(surface, x0, y + i, color);
+		}
+		if (y + 32 <= y1)
+		{
+			for (int i = 0; i < 32; ++i)
+				setPixelUC(surface, x0, y + i, color);
+			y += 32;
+		}
+		if (y + 16 <= y1)
+		{
+			for (int i = 0; i < 16; ++i)
+				setPixelUC(surface, x0, y + i, color);
+			y += 16;
+		}
+		for (; y <= y1; ++y)
 			setPixelUC(surface, x0, y, color);
 	}
 	else if (dy == 0) // horizontal
@@ -190,8 +208,7 @@ PIXEL_FN void drawLineFromPoints(SDL_Surface* surface, Sint32 x0, Sint32 y0, Sin
 		}
 		x0 = max(x0, 0);
 		x1 = min(x1, surface->w - 1);
-		for (Sint32 x = x0; x <= x1; ++x)
-			setPixelUC(surface, x, y0, color);
+		setLine(surface, x0, y0, x1 - x0, color);
 	}
 	else
 	{

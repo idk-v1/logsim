@@ -14,7 +14,12 @@ struct Connector
 
 	void tick();
 
-	void draw(SDL_Surface* surface, bool first);
+	// state:
+	// -1: force off
+	// -2: normal
+	//  0: only off
+	//  1: only on
+	void draw(SDL_Surface* surface, int state, bool visible);
 
 	// i hate references
 	LogicBlock* a, * b;

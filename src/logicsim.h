@@ -43,6 +43,7 @@ struct LogicSim
 private:
 	bool visibleWires = true;
 	bool needsRecalc = true;
+	bool needsRedraw = true;
 	int scale = 0;
 	int fontw = 0;
 	int fonth = 0;
@@ -50,6 +51,8 @@ private:
 	int scrolly = 0;
 
 	LogicBlock* held = NULL;
+
+	SDL_Surface* rendered = NULL;
 
 	LogicBlock board;
 	std::vector<Connector> connections;

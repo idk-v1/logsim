@@ -106,6 +106,7 @@ struct LogicBlock
 	std::string getLabel();
 
 	static size_t blockCount;
+	static int fontw, fonth, fontsize, posMul;
 
 private:
 	std::list<LogicBlock> blocks;
@@ -113,7 +114,6 @@ private:
 	static std::vector<LogicTemplate> templs;
 	int findTempl(const std::string& name);
 
-	static int fontw, fonth, fontsize, posMul;
 
 	int label = -1;
 

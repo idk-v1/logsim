@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdarg.h>
 
+#define USE_SSE
 
 #ifdef __cplusplus
 #define PIXEL_FN extern "C" 

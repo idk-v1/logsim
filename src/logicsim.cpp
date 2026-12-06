@@ -1,5 +1,6 @@
 #include "logicsim.h"
 #include "../graphics/bulletinV1_font.h"
+#include "../graphics/graphics.h"
 
 LogicSim::LogicSim()
 { 
@@ -173,28 +174,54 @@ void LogicSim::interact(int mousex, int mousey, int oldmousex, int oldmousey, bo
 	if (click)
 		board.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, &held, expanded);
 	if (found || expanded || needsRecalc)
+	{
+		needsRedraw = true;
 		recalc();
+	}
 	else
 		held = NULL;
 }
 
 void LogicSim::draw(SDL_Surface* surface)
 {
-	board.draw(surface, held);
-	if (!visibleWires)
-		return;
-
-	for (int i = 0; i < 2; ++i)
+	if (rendered == NULL)
+		rendered = SDL_CreateSurface(surface->w, surface->h, surface->format);
+	else if (rendered->w != surface->w || rendered->h != surface->h)
 	{
-		for (auto& c : connections)
-			c.draw(surface, !i);
-
-		for (auto& c : connectionsIn)
-			c.draw(surface, !i);
-
-		for (auto& c : connectionsOut)
-			c.draw(surface, !i);
+		SDL_DestroySurface(rendered);
+		rendered = SDL_CreateSurface(surface->w, surface->h, surface->format);
+		needsRedraw = true;
 	}
+
+	if (rendered)
+	{
+		if (needsRedraw)
+		{
+			clearScreen(rendered, rgb(0, 0, 0));
+			needsRedraw = false;
+			board.draw(rendered, held);
+				
+			for (auto& c : connections)
+				c.draw(rendered, -1, visibleWires);
+
+			for (auto& c : connectionsIn)
+				c.draw(rendered, -1, visibleWires);
+
+			for (auto& c : connectionsOut)
+				c.draw(rendered, -1, visibleWires);
+		}
+		memcpy(surface->pixels, rendered->pixels, 
+			surface->w * surface->h * sizeof(Uint32));
+	}
+
+	for (auto& c : connections)
+		c.draw(surface, 1, visibleWires);
+
+	for (auto& c : connectionsIn)
+		c.draw(surface, 1, visibleWires);
+
+	for (auto& c : connectionsOut)
+		c.draw(surface, 1, visibleWires);
 }
 
 void LogicSim::setZoom(int scale, int screenw, int screenh)
@@ -282,4 +309,5 @@ void LogicSim::reset()
 void LogicSim::setWireVisability(bool state)
 {
 	visibleWires = state;
+	needsRedraw = true;
 }

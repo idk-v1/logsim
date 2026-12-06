@@ -241,8 +241,6 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 		for (int i = 0; i < input.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(index, true);
-			drawCircle(surface, xy.x, xy.y, fontw / 2,
-				input[i].data ? on : off);
 			drawTextA(surface, xy.x + fontw, xy.y, -1, 0, fontsize,
 				textColor, templs[label].input[i].data());
 			++index;
@@ -251,8 +249,6 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 		for (int i = 0; i < output.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(index, false);
-			drawCircle(surface, xy.x, xy.y, fontw / 2,
-				output[i].data ? on : off);
 			drawTextA(surface, xy.x - fontw, xy.y, 1, 0, fontsize,
 				textColor, templs[label].output[i].data());
 

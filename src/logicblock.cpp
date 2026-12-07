@@ -194,7 +194,7 @@ void LogicBlock::recalc(int px, int py, bool expanded)
 
 	if (label == BuiltInBlocks::LED)
 	{
-		w = h = posMul * 16;
+		w = h = posMul * 19;
 	}
 }
 
@@ -254,13 +254,6 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 
 			++index;
 		}
-	}
-	else
-	{
-		if (input[0].data)
-			drawRect(surface, bx, by, w, h, bgColorBright); // bg
-		else
-			drawRect(surface, bx, by, w, h, bgColorOff); // bg
 	}
 
 	if (expand)
@@ -363,6 +356,11 @@ void LogicBlock::setFontSize(int w, int h, int fontsize, int posMul)
 std::string LogicBlock::getLabel()
 {
 	return templs[label].name;
+}
+
+int LogicBlock::getLabelIndex()
+{
+	return label;
 }
 
 int LogicBlock::findTempl(const std::string& name)

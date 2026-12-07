@@ -4354,3 +4354,86 @@ static LogicBlock& createNBitNumberEditorCtrl(LogicSim& sim, LogicBlock& parent,
 
 	return ctrl;
 }
+
+// in: in[] (n digits, n*4 input bits)
+static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int n, bool vertical, bool reverse)
+{
+	LogicBlock& display = parent.add(LogicBlock(arrayToStr("in", n * 4), "", "hexDisplay"));
+	display.setExpand(true);
+
+	int connections[16] =
+	{
+	//    210
+	//    4 3
+	//    765
+	//    9 8
+	//    ABC
+	//    CBA9876543210
+		0b0101110111010, // 0
+		0b1001010010100, // 1
+		0b1110101010011, // 2
+		0b0111001110011, // 3
+		0b1001011111101, // 4
+		0b0111001001111, // 5
+		0b0101101101010, // 6
+		0b1001010010111, // 7
+		0b0101101011010, // 8
+		0b0101011011010, // 9
+		0b1011111111010, // A
+		0b0111101111011, // B
+		0b1100100101110, // C
+		0b0111110111011, // D
+		0b1110111101111, // E
+		0b0010111101111, // F
+	};
+	int ledpos[54] =
+	{
+		0,0,   1,0, 2,0, 3,0,   4,0,
+		0,1, 0,2, 0,3,   4,1, 4,2, 4,3,
+		0,4,   1,4, 2,4, 3,4,   4,4,
+		0,5, 0,6, 0,7,   4,5, 4,6, 4,7,
+		0,8,   1,8, 2,8, 3,8,   4,8
+	};
+	int ledcount[13] = { 1, 3, 1, 3, 3, 1, 3, 1, 3, 3, 1, 3, 1 };
+
+	for (int d = 0; d < n; ++d)
+	{
+		std::vector<LogicBlock*> leds[13];
+		LogicBlock* equals[16];
+		for (int i = 0; i < 16; ++i)
+		{
+			LogicBlock& temp = createNBitIsEqualConst(sim, display, 4, i);
+			equals[i] = &temp;
+			for (int ii = 0; ii < 4; ++ii)
+			{
+				sim.connect(display, arrayToStr("in", d * 4 + ii),
+					*equals[i], arrayToStr("in", ii), inin);
+			}
+		}
+		int hoff = (vertical ? 0 : 120 * (reverse ? (n - 1 - d) : d)) + 150;
+		int voff = (!vertical ? 0 : 200 * (reverse ? (n - 1 - d) : d)) + 15;
+		int posindex = 0;
+		for (int i = 0; i < 13; ++i)
+		{
+			std::vector<LogicBlock*> segs;
+			leds[i] = segs;
+			for (int ii = 0; ii < ledcount[i]; ++ii)
+			{
+				LogicBlock& temp = display.add(LogicBlockLED);
+				temp.setPos(hoff + 20 * ledpos[posindex + 0],
+					voff + 20 * ledpos[posindex + 1]);
+				posindex += 2;
+				leds[i].push_back(&temp);
+			}
+
+			for (int ii = 0; ii < 16; ++ii)
+			{
+				if (connections[ii] & (1 << i))
+					for (int iii = 0; iii < leds[i].size(); ++iii)
+						sim.connect(*equals[ii], "out", *leds[i][iii], "in");
+			}
+		}
+	}
+
+	return display;
+}

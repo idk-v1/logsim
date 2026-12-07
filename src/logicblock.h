@@ -104,6 +104,7 @@ struct LogicBlock
 	static void setFontSize(int w, int h, int fontsize, int posMul);
 
 	std::string getLabel();
+	int getLabelIndex();
 
 	static size_t blockCount;
 	static int fontw, fonth, fontsize, posMul;

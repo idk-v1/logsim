@@ -48,12 +48,12 @@ int main()
 	sim.connect(readROM, "out", param2_rom, "read");
 	sim.connect(readROM, "out", param3_rom, "read");
 
-	LogicBlock& led0 = sim.add(LogicBlockLED);
-	led0.setPos(350, 150);
-	sim.connect(readROM, "out", led0, "in");
-	LogicBlock& led1 = sim.add(LogicBlockLED);
-	led1.setPos(350+17, 150);
-	sim.connect(readROM, "out", led1, "in");
+	LogicBlock& pcdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true);
+	pcdisplay.setPos(15, 350);
+	sim.connect(pc, "data[]", pcdisplay, "in[]");
+	LogicBlock& opdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true);
+	opdisplay.setPos(15, 550);
+	sim.connect(instr_rom, "out[]", opdisplay, "in[]");
 
 	edit.setExpand(true);
 	edit.setPos(15, 15);

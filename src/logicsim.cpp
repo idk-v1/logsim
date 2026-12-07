@@ -197,6 +197,7 @@ void LogicSim::draw(SDL_Surface* surface)
 	{
 		if (needsRedraw)
 		{
+			// LEDS and buttons need special redraw to show glow
 			clearScreen(rendered, rgb(0, 0, 0));
 			needsRedraw = false;
 			board.draw(rendered, held);

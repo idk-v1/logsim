@@ -18,7 +18,7 @@ struct Connector
 	// -2: normal
 	//  0: only off
 	//  1: only on
-	void draw(SDL_Surface* surface, int state, bool visible);
+	void draw(SDL_Surface* surface, int state);
 
 	// i hate references
 	LogicBlock* a, * b;

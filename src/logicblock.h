@@ -78,6 +78,7 @@ struct LogicBlock
 	void recalc(int px, int py, bool expanded);
 
 	void draw(SDL_Surface* surface, LogicBlock* held);
+	void drawSpecial(SDL_Surface* surface, LogicBlock* held);
 
 	XYCoord getConnectionPos(int index, bool isInput);
 
@@ -108,8 +109,6 @@ struct LogicBlock
 	std::string getLabel();
 	int getLabelIndex();
 
-	bool lastStateChanged();
-
 	static size_t blockCount;
 	static int fontw, fonth, fontsize, posMul;
 
@@ -126,7 +125,6 @@ private:
 	int w = 0, h = 0, bx = 0, by = 0;
 	bool expand = false, hidden = false;
 	bool excludeReset = false;
-	bool statelast = false;
 };
 
 // in: a, b

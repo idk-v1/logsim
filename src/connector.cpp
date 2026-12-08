@@ -43,7 +43,7 @@ void Connector::tick()
 	bport[bIndex].written = true;
 }
 
-void Connector::draw(SDL_Surface* surface, int state, bool visible)
+void Connector::draw(SDL_Surface* surface, int state)
 {
 	if (a->isHidden() || b->isHidden())
 		return;
@@ -67,27 +67,6 @@ void Connector::draw(SDL_Surface* surface, int state, bool visible)
 	Uint32 bgColorBright = rgb(127, 127, 127);
 	Uint32 bgColorOff = rgb(31, 31, 31);
 
-	if (a->getLabelIndex() == BuiltInBlocks::Toggle ||
-		a->getLabelIndex() == BuiltInBlocks::Button)
-	{
-		if ((int)aport[0].data == state || state == -1 || state == -2)
-		{
-			XYCoord pos = a->getPos();
-			XYCoord size = a->getSize();
-			if (!(pos.x >= surface->w || pos.y >= surface->h || pos.x + size.x < 0 || pos.y + size.y < 0))
-			{
-				Uint32 color = (aport[0].data ? bgColorOn : bgColorOff);
-				if (state == -1)
-					color = bgColorOff;
-				drawRect(surface,
-					pos.x + LogicBlock::fontw,
-					pos.y + LogicBlock::fonth,
-					size.x - LogicBlock::fontw * 2,
-					size.y - LogicBlock::fonth, color);
-			}
-		}
-	}
-
 	if ((int)aport[aIndex].data == state || state == -1 || state == -2)
 	{
 
@@ -101,13 +80,11 @@ void Connector::draw(SDL_Surface* surface, int state, bool visible)
 			color = off;
 			colorb = off;
 		}
-		if (visible)
-		{
-			int offset = (p1.y - b->getPos().y) / 2;
-			drawLineFromPoints(surface, p0.x, p0.y, p1.x - offset, p0.y, color);
-			drawLineFromPoints(surface, p1.x - offset, p0.y, p1.x - offset, p1.y, color);
-			drawLineFromPoints(surface, p1.x - offset, p1.y, p1.x, p1.y, color);
-		}
+			
+		int offset = (p1.y - b->getPos().y) / 2;
+		drawLineFromPoints(surface, p0.x, p0.y, p1.x - offset, p0.y, color);
+		drawLineFromPoints(surface, p1.x - offset, p0.y, p1.x - offset, p1.y, color);
+		drawLineFromPoints(surface, p1.x - offset, p1.y, p1.x, p1.y, color);
 
 		//drawLineFromPoints(surface, p0.x, p0.y, p1.x, p1.y, 
 		//	aport[aIndex].data ? on : off);
@@ -116,25 +93,5 @@ void Connector::draw(SDL_Surface* surface, int state, bool visible)
 			drawCircle(surface, p0.x, p0.y, LogicBlock::fontw / 2, color);
 		if (bport[bIndex].data || state == -1)
 			drawCircle(surface, p1.x, p1.y, LogicBlock::fontw / 2, colorb);
-	}
-
-	// for some reason some segments of hex display draw the dot
-	// but only on certain numbers
-	// so maybe its a draw ordering issue
-	// im drawing the on state over the dot, so its consistant at least
-	if (b->getLabelIndex() == BuiltInBlocks::LED)
-	{
-		if ((int)bport[0].data == state || state == -1 || state == -2)
-		{
-			XYCoord pos = b->getPos();
-			XYCoord size = b->getSize();
-			if (!(pos.x >= surface->w || pos.y >= surface->h || pos.x + size.x < 0 || pos.y + size.y < 0))
-			{
-				Uint32 color = (bport[0].data ? bgColorBright : bgColorOff);
-				if (state == -1)
-					color = bgColorOff;
-				drawRect(surface, pos.x, pos.y, size.x, size.y, color);
-			}
-		}
 	}
 }

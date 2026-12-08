@@ -251,14 +251,17 @@ void LogicSim::draw(SDL_Surface* surface)
 				needsRedraw = false;
 				board.draw(rendered, held);
 
-				for (auto& c : connections)
-					c.draw(rendered, -1, visibleWires);
+				if (visibleWires)
+				{
+					for (auto& c : connections)
+						c.draw(rendered, -1);
 
-				for (auto& c : connectionsIn)
-					c.draw(rendered, -1, visibleWires);
+					for (auto& c : connectionsIn)
+						c.draw(rendered, -1);
 
-				for (auto& c : connectionsOut)
-					c.draw(rendered, -1, visibleWires);
+					for (auto& c : connectionsOut)
+						c.draw(rendered, -1);
+				}
 			}
 			memcpy(surface->pixels, rendered->pixels,
 				surface->w * surface->h * sizeof(Uint32));
@@ -266,32 +269,36 @@ void LogicSim::draw(SDL_Surface* surface)
 	}
 	else
 	{
-		if (needsRedraw)
-		{
-			// LEDS and buttons need special redraw to show glow
-			clearScreen(surface, rgb(0, 0, 0));
-			needsRedraw = false;
-			board.draw(surface, held);
+		// LEDS and buttons need special redraw to show glow
+		clearScreen(surface, rgb(0, 0, 0));
+		board.draw(surface, held);
 
+		if (visibleWires)
+		{
 			for (auto& c : connections)
-				c.draw(surface, -1, visibleWires);
+				c.draw(surface, -1);
 
 			for (auto& c : connectionsIn)
-				c.draw(surface, -1, visibleWires);
+				c.draw(surface, -1);
 
 			for (auto& c : connectionsOut)
-				c.draw(surface, -1, visibleWires);
+				c.draw(surface, -1);
 		}
 	}
 
-	for (auto& c : connections)
-		c.draw(surface, 1, visibleWires);
+	board.drawSpecial(surface, held);
 
-	for (auto& c : connectionsIn)
-		c.draw(surface, 1, visibleWires);
+	if (visibleWires)
+	{
+		for (auto& c : connections)
+			c.draw(surface, 1);
 
-	for (auto& c : connectionsOut)
-		c.draw(surface, 1, visibleWires);
+		for (auto& c : connectionsIn)
+			c.draw(surface, 1);
+
+		for (auto& c : connectionsOut)
+			c.draw(surface, 1);
+	}
 
 	lastx = scrollx;
 	lasty = scrolly;

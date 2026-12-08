@@ -479,17 +479,29 @@ void drawText(SDL_Surface* surface, Sint32 x, Sint32 y, Uint32 size, Uint32 colo
 {
 	Sint32 xx = 0;
 	Sint32 yy = 0;
+	bool skipTilNL = ((y + size ? font_h : font_h / 2) < 0);
+	if (y >= surface->h)
+		return;
+
 	for (Sint32 i = 0; text[i]; i++)
 	{
 		if (text[i] == '\n')
 		{
+			if (y + yy >= surface->h)
+				return;
+
+			skipTilNL = ((y + yy + size ? font_h : font_h / 2) < 0);
 			xx = 0;
 			yy += (size ? size * font_h : font_h / 2) + lineSpacing;
 		}
 		else if (text[i] < 127 && text[i] >= ' ')
 		{
-			drawChar(surface, x + xx, y + yy, size, color, text[i]);
-			xx += (size ? size * font_w : font_w / 2) + letterSpacing;
+			skipTilNL = (x + xx >= surface->w);
+			if (!skipTilNL)
+			{
+				drawChar(surface, x + xx, y + yy, size, color, text[i]);
+				xx += (size ? size * font_w : font_w / 2) + letterSpacing;
+			}
 		}
 	}
 }
@@ -502,7 +514,7 @@ void drawTextA(SDL_Surface* surface, Sint32 x, Sint32 y, float alignX, float ali
 	drawText(surface,
 		x - width / 2.f - width / 2.f * alignX,
 		y - height / 2.f - height / 2.f * alignY,
-		size, color, text);
+			size, color, text);
 }
 
 void drawTextF(SDL_Surface* surface, Sint32 x, Sint32 y, Sint32 size, Uint32 color, const char* fmt, ...)

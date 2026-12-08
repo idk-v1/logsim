@@ -30,6 +30,9 @@ LogicBlock::LogicBlock(const std::string& in, const std::string& out, const std:
 		++templs[this->label].count;
 	}
 
+	input.shrink_to_fit();
+	output.shrink_to_fit();
+
 	if (label == "on")
 		output[0].data = 1;
 
@@ -303,18 +306,45 @@ int LogicBlock::getConnectionIndex(const std::string& name, bool isInput)
 
 void LogicBlock::resetWrittenTo()
 {
-	uint64_t mask = 0x00FF00FF00FF00FF;
+	uint64_t mask8 = 0x0101010101010101;
+	uint32_t mask4 = 0x01010101;
+	uint16_t mask2 = 0x0101;
 	int i = 0;
-	for (; i + 3 < input.size(); i += 4)
-		*((uint64_t*)&input[i]) &= mask;
-	for (; i < input.size(); ++i)
-		input[i].written = false;
+	for (; i + 7 < input.size(); i += 8)
+		*((uint64_t*)&input[i]) &= mask8;
+	if (i + 3 < input.size())
+	{
+		*((uint32_t*)&input[i]) &= mask4;
+		i += 4;
+	}
+	if (i + 1 < input.size())
+	{
+		*((uint16_t*)&input[i]) &= mask2;
+		i += 2;
+	}
+	if (i < input.size())
+		input[i].written = 0;
 
 	i = 0;
-	for (; i + 3 < output.size(); i += 4)
-		*((uint64_t*)&output[i]) &= mask;
-	for (; i < output.size(); ++i)
-		output[i].written = false;
+	for (; i + 7 < output.size(); i += 8)
+		*((uint64_t*)&output[i]) &= mask8;
+	if (i + 3 < output.size())
+	{
+		*((uint32_t*)&output[i]) &= mask4;
+		i += 4;
+	}
+	if (i + 1 < output.size())
+	{
+		*((uint16_t*)&output[i]) &= mask2;
+		i += 2;
+	}
+	if (i < output.size())
+		output[i].written = 0;
+
+	if (label == BuiltInBlocks::LED)
+		statelast = input[0].data;
+	else if (label == BuiltInBlocks::Toggle || label == BuiltInBlocks::Button)
+		statelast = output[0].data;
 
 	for (auto& b : blocks)
 		b.resetWrittenTo();
@@ -363,6 +393,15 @@ int LogicBlock::getLabelIndex()
 	return label;
 }
 
+bool LogicBlock::lastStateChanged()
+{
+	if (label == BuiltInBlocks::LED)
+		return statelast != input[0].data;
+	if (label == BuiltInBlocks::Toggle || label == BuiltInBlocks::Button)
+		return statelast != output[0].data;
+	return false;
+}
+
 int LogicBlock::findTempl(const std::string& name)
 {
 	for (size_t i = 0; i < templs.size(); ++i)
@@ -381,6 +420,15 @@ void LogicBlock::reset()
 		output[i] = { 0 };
 	for (auto& b : blocks)
 		b.reset();
+}
+
+void LogicBlock::buildFastBasicTick(std::vector<LogicBlock*>& vec)
+{
+	if (label < BuiltInBlocks::Max)
+		vec.push_back(this);
+
+	for (auto& b : blocks)
+		b.buildFastBasicTick(vec);
 }
 
 LogicTemplate::LogicTemplate(const std::string& in, const std::string& out, const std::string& label)

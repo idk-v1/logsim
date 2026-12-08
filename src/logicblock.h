@@ -57,7 +57,7 @@ struct XYCoord
 
 struct WriteData
 {
-	bool data = 0, written = 0;
+	uint8_t data : 1, written : 1;
 };
 
 struct LogicBlock
@@ -94,6 +94,8 @@ struct LogicBlock
 
 	void reset();
 
+	void buildFastBasicTick(std::vector<LogicBlock*>& vec);
+
 	std::vector<WriteData> input;
 	std::vector<WriteData> output;
 	//WriteData* input = NULL;
@@ -105,6 +107,8 @@ struct LogicBlock
 
 	std::string getLabel();
 	int getLabelIndex();
+
+	bool lastStateChanged();
 
 	static size_t blockCount;
 	static int fontw, fonth, fontsize, posMul;
@@ -122,6 +126,7 @@ private:
 	int w = 0, h = 0, bx = 0, by = 0;
 	bool expand = false, hidden = false;
 	bool excludeReset = false;
+	bool statelast = false;
 };
 
 // in: a, b

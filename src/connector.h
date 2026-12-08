@@ -4,7 +4,6 @@
 
 #include <SDL3/SDL.h>
 
-#include <map>
 #include <string>
 
 struct Connector

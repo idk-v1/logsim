@@ -88,14 +88,24 @@ void LogicSim::connect(LogicBlock& a, const std::string& aIndex, LogicBlock& b,
 	}
 }
 
-void LogicSim::sortConnections()
+bool LogicSim::sortConnections()
 {
-	if (connectionsIn.size())
+	if (!sortingIn && !sortingOut)
 	{
-		std::vector<Connector> tempIn;
-		tempIn.reserve(connectionsIn.size());
-		do
+		sortProg = 0;
+		if (connectionsIn.size())
+			sortingIn = true;
+		if (connectionsOut.size())
+			sortingOut = true;
+	}
+
+	if (sortingIn)
+	{
+		if (connectionsIn.size())
 		{
+			if (tempSortVec.size() == 0)
+				tempSortVec.reserve(connectionsIn.size());
+
 			bool found = false;
 			for (size_t i = 0; i < connectionsIn.size() - 1; ++i)
 			{
@@ -109,19 +119,27 @@ void LogicSim::sortConnections()
 			}
 			if (!found)
 			{
-				tempIn.push_back(connectionsIn.back());
+				++sortProg;
+				tempSortVec.push_back(connectionsIn.back());
 				connectionsIn.pop_back();
 			}
-		} while (connectionsIn.size());
-		connectionsIn = tempIn;
-	}
-
-	if (connectionsOut.size())
-	{
-		std::vector<Connector> tempOut;
-		tempOut.reserve(connectionsOut.size());
-		do
+		}
+		else
 		{
+			connectionsIn = tempSortVec;
+			tempSortVec.clear();
+			sortingIn = false;
+			if (!sortingOut)
+				return true;
+		}
+	}
+	else if (sortingOut)
+	{
+		if (connectionsOut.size())
+		{
+			if (tempSortVec.size() == 0)
+				tempSortVec.reserve(connectionsOut.size());
+
 			bool found = false;
 			for (size_t i = 0; i < connectionsOut.size() - 1; ++i)
 			{
@@ -135,12 +153,33 @@ void LogicSim::sortConnections()
 			}
 			if (!found)
 			{
-				tempOut.push_back(connectionsOut.back());
+				++sortProg;
+				tempSortVec.push_back(connectionsOut.back());
 				connectionsOut.pop_back();
 			}
-		} while (connectionsOut.size());
-		connectionsOut = tempOut;
+		}
+		else
+		{
+			connectionsOut = tempSortVec;
+			tempSortVec.clear();
+			sortingOut = false;
+			return true;
+		}
 	}
+	return false;
+}
+
+float LogicSim::getSortProg()
+{
+	return 100.f * (float)sortProg / 
+		(connectionsIn.size() + connectionsOut.size() + tempSortVec.size());
+}
+
+void LogicSim::buildFastBasicTick()
+{
+	fastBasicTick.reserve(LogicBlock::blockCount);
+	board.buildFastBasicTick(fastBasicTick);
+	fastBasicTick.shrink_to_fit();
 }
 
 LogicBlock& LogicSim::add(const LogicBlock& block)
@@ -158,7 +197,11 @@ void LogicSim::tick()
 	for (auto& c : connectionsIn)
 		c.tick();
 
-	board.tick();
+	if (fastBasicTick.size())
+		for (auto& b : fastBasicTick)
+			b->tick();
+	else
+		board.tick();
 
 	for (auto& c : connectionsInOut)
 		c.tick();
@@ -184,6 +227,9 @@ void LogicSim::interact(int mousex, int mousey, int oldmousex, int oldmousey, bo
 
 void LogicSim::draw(SDL_Surface* surface)
 {
+	static int lastx = 0;
+	static int lasty = 0;
+
 	if (rendered == NULL)
 		rendered = SDL_CreateSurface(surface->w, surface->h, surface->format);
 	else if (rendered->w != surface->w || rendered->h != surface->h)
@@ -193,26 +239,49 @@ void LogicSim::draw(SDL_Surface* surface)
 		needsRedraw = true;
 	}
 
-	if (rendered)
+	// if moving, dont bother creating reusable render
+	if (scrollx == lastx && scrolly == lasty) 
+	{
+		if (rendered)
+		{
+			if (needsRedraw)
+			{
+				// LEDS and buttons need special redraw to show glow
+				clearScreen(rendered, rgb(0, 0, 0));
+				needsRedraw = false;
+				board.draw(rendered, held);
+
+				for (auto& c : connections)
+					c.draw(rendered, -1, visibleWires);
+
+				for (auto& c : connectionsIn)
+					c.draw(rendered, -1, visibleWires);
+
+				for (auto& c : connectionsOut)
+					c.draw(rendered, -1, visibleWires);
+			}
+			memcpy(surface->pixels, rendered->pixels,
+				surface->w * surface->h * sizeof(Uint32));
+		}
+	}
+	else
 	{
 		if (needsRedraw)
 		{
 			// LEDS and buttons need special redraw to show glow
-			clearScreen(rendered, rgb(0, 0, 0));
+			clearScreen(surface, rgb(0, 0, 0));
 			needsRedraw = false;
-			board.draw(rendered, held);
-				
+			board.draw(surface, held);
+
 			for (auto& c : connections)
-				c.draw(rendered, -1, visibleWires);
+				c.draw(surface, -1, visibleWires);
 
 			for (auto& c : connectionsIn)
-				c.draw(rendered, -1, visibleWires);
+				c.draw(surface, -1, visibleWires);
 
 			for (auto& c : connectionsOut)
-				c.draw(rendered, -1, visibleWires);
+				c.draw(surface, -1, visibleWires);
 		}
-		memcpy(surface->pixels, rendered->pixels, 
-			surface->w * surface->h * sizeof(Uint32));
 	}
 
 	for (auto& c : connections)
@@ -223,6 +292,9 @@ void LogicSim::draw(SDL_Surface* surface)
 
 	for (auto& c : connectionsOut)
 		c.draw(surface, 1, visibleWires);
+
+	lastx = scrollx;
+	lasty = scrolly;
 }
 
 void LogicSim::setZoom(int scale, int screenw, int screenh)
@@ -311,4 +383,9 @@ void LogicSim::setWireVisability(bool state)
 {
 	visibleWires = state;
 	needsRedraw = true;
+}
+
+size_t LogicSim::getWireCount()
+{
+	return wireCount;
 }

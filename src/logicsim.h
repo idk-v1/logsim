@@ -19,7 +19,9 @@ struct LogicSim
 	void connect(LogicBlock& a, const std::string& aIndex, LogicBlock& b, 
 		const std::string& bIndex, bool aIn = false, bool bIn = true);
 
-	void sortConnections();
+	bool sortConnections();
+	float getSortProg();
+	void buildFastBasicTick();
 
 	LogicBlock& add(const LogicBlock& block);
 
@@ -38,7 +40,8 @@ struct LogicSim
 	void reset();
 	void setWireVisability(bool state);
 
-	size_t wireCount = 0;
+	size_t getWireCount();
+
 
 private:
 	bool visibleWires = true;
@@ -49,10 +52,18 @@ private:
 	int fonth = 0;
 	int scrollx = 0;
 	int scrolly = 0;
+	size_t wireCount = 0;
+
+	std::vector<Connector> tempSortVec;
+	size_t sortProg = 0;
+	bool sortingIn = false;
+	bool sortingOut = false;
 
 	LogicBlock* held = NULL;
 
 	SDL_Surface* rendered = NULL;
+
+	std::vector<LogicBlock*> fastBasicTick;
 
 	LogicBlock board;
 	std::vector<Connector> connections;

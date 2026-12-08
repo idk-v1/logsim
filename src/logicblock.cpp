@@ -221,7 +221,8 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 
 	if (label != BuiltInBlocks::LED && label != BuiltInBlocks::Toggle && label != BuiltInBlocks::Button)
 	{
-		drawRect(surface, bx, by, w, h, bgColorOff); // bg
+		drawRect(surface, bx, by, w, h, 
+			label == BuiltInBlocks::On ? bgColorBright : bgColorOff); // bg
 		drawRect(surface, bx, by, w, fonth, titlebarColor); // titlebar
 		drawRect(surface, bx, by + fonth, fontw, h - fonth, inputsColor); // inputs
 		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, outputsColor); // outputs

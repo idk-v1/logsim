@@ -119,29 +119,33 @@ int main()
 			for (int i = 0; i < 1000 && !simBuilt; ++i)
 				simBuilt = sim.sortConnections();
 
-			clearScreen(surface, rgb(0, 0, 0));
-			drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
-				rgb(255, 255, 255), "Building Sim...");
-
 			size_t nowTime = SDL_GetTicks();
 
-			// animated "..."
-			if (nowTime / 200 % 3 == 0)
+			if (surface)
+			{
+				clearScreen(surface, rgb(0, 0, 0));
 				drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
-					rgb(95, 95, 95), "            .  ");
-			else if (nowTime / 200 % 3 == 1)
-				drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
-					rgb(95, 95, 95), "             . ");
-			else if (nowTime / 200 % 3 == 2)
-				drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
-					rgb(95, 95, 95), "              .");
+					rgb(255, 255, 255), "Building Sim...");
 
-			drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -5, 1,
-				rgb(255, 255, 255), "%5.2f%%", sim.getSortProg());
-			drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -8, 1,
-				rgb(255, 255, 255), "%llu Blocks", LogicBlock::blockCount);
-			drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -11, 1,
-				rgb(255, 255, 255), "%llu Wires", sim.getWireCount());
+
+				// animated "..."
+				if (nowTime / 200 % 3 == 0)
+					drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
+						rgb(95, 95, 95), "            .  ");
+				else if (nowTime / 200 % 3 == 1)
+					drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
+						rgb(95, 95, 95), "             . ");
+				else if (nowTime / 200 % 3 == 2)
+					drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2,
+						rgb(95, 95, 95), "              .");
+
+				drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -5, 1,
+					rgb(255, 255, 255), "%5.2f%%", sim.getSortProg());
+				drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -8, 1,
+					rgb(255, 255, 255), "%llu Blocks", LogicBlock::blockCount);
+				drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -11, 1,
+					rgb(255, 255, 255), "%llu Wires", sim.getWireCount());
+			}
 
 			lastTime = nowTime;
 		}
@@ -183,24 +187,26 @@ int main()
 			}
 			lastTime = nowTime;
 
-			sim.draw(surface);
-
-			LogicBlock* held = sim.getHeld();
-			if (held)
+			if (surface)
 			{
-				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 3, 1, rgb(255, 255, 255), "Held: %s", held->getLabel().data());
-				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 1, 1, rgb(255, 255, 255), "Pos: %.1f, %.1f", held->getRelPos().x, held->getRelPos().y);
+				sim.draw(surface);
+
+				LogicBlock* held = sim.getHeld();
+				if (held)
+				{
+					drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 3, 1, rgb(255, 255, 255), "Held: %s", held->getLabel().data());
+					drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 1, 1, rgb(255, 255, 255), "Pos: %.1f, %.1f", held->getRelPos().x, held->getRelPos().y);
+				}
+
+				drawTextFA(surface, 0, surface->h - 1, -1, 5, 1, rgb(255, 255, 255), "Blocks: %llu", LogicBlock::blockCount);
+				drawTextFA(surface, 0, surface->h - 1, -1, 7, 1, rgb(255, 255, 255), "Wires: %llu", sim.getWireCount());
+
+				drawTextFA(surface, 0, surface->h - 1, -1, 3, 1, rgb(255, 255, 255), "Ticks: %llu", ticks);
+				if (pause)
+					drawTextA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "Paused");
+				else
+					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
 			}
-
-			drawTextFA(surface, 0, surface->h - 1, -1, 5, 1, rgb(255, 255, 255), "Blocks: %llu", LogicBlock::blockCount);
-			drawTextFA(surface, 0, surface->h - 1, -1, 7, 1, rgb(255, 255, 255), "Wires: %llu", sim.getWireCount());
-
-			drawTextFA(surface, 0, surface->h - 1, -1, 3, 1, rgb(255, 255, 255), "Ticks: %llu", ticks);
-			if (pause)
-				drawTextA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "Paused");
-			else
-				drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
-
 		}
 		SDL_UpdateWindowSurface(window);
 	}

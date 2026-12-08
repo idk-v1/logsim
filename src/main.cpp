@@ -9,7 +9,7 @@ int main()
 {
 	SDL_Init(SDL_INIT_VIDEO);
 	int width = 1200, height = 600;
-	SDL_Window* window = SDL_CreateWindow("logsim", width, height, SDL_WINDOW_RESIZABLE);
+	SDL_Window* window = SDL_CreateWindow("Logic Simulator", width, height, SDL_WINDOW_RESIZABLE);
 	SDL_Surface* surface = SDL_GetWindowSurface(window);
 	setPixelFormat(surface);
 
@@ -552,6 +552,14 @@ int main()
 	sim.connect(setAddrMode, "sigout", pc, "inc");
 
 
+	clearScreen(surface, rgb(0, 0, 0));
+	drawTextA(surface, surface->w / 2, surface->h / 2, 0, 0, 2, 
+		rgb(255, 255, 255), "Building Sim...");
+	drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -5, 1, 
+		rgb(255, 255, 255), "%llu Blocks", LogicBlock::blockCount);
+	drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -8, 1,
+		rgb(255, 255, 255), "%llu Wires", sim.wireCount);
+	SDL_UpdateWindowSurface(window);
 	sim.recalc();
 	sim.sortConnections();
 

@@ -140,6 +140,7 @@
     <ClInclude Include="graphics\bulletinV1_font.h" />
     <ClInclude Include="graphics\graphics.h" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="src\cpuconnections.h" />
     <ClInclude Include="src\customblocks.h" />
     <ClInclude Include="src\logicsim.h" />
     <ClInclude Include="src\connector.h" />

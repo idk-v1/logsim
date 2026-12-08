@@ -23,6 +23,7 @@ int main()
 	drawTextFA(surface, surface->w / 2, surface->h / 2, 0, -8, 1,
 		rgb(255, 255, 255), "%llu Wires", sim.wireCount);
 	SDL_UpdateWindowSurface(window);
+	SDL_PumpEvents();
 	sim.recalc();
 	sim.sortConnections();
 

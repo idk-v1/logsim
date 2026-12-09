@@ -392,7 +392,7 @@ LogicBlock* LogicSim::getHeld()
 void LogicSim::reset()
 {
 	board.reset();
-	board.tick();
+	tick();
 }
 
 void LogicSim::setWireVisability(bool state)

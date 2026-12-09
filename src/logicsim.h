@@ -47,6 +47,7 @@ private:
 	bool visibleWires = true;
 	bool needsRecalc = true;
 	bool needsRedraw = true;
+	char sorting = 0;
 	int scale = 0;
 	int fontw = 0;
 	int fonth = 0;
@@ -55,15 +56,15 @@ private:
 	size_t wireCount = 0;
 
 	std::vector<Connector> tempSortVec;
+	std::vector<Connector*> visWires;
 	size_t sortProg = 0;
-	bool sortingIn = false;
-	bool sortingOut = false;
 
 	LogicBlock* held = NULL;
 
 	SDL_Surface* rendered = NULL;
 
 	std::vector<LogicBlock*> fastBasicTick;
+	size_t basicBlockCount = 0;
 
 	LogicBlock board;
 	std::vector<Connector> connections;

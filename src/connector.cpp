@@ -6,62 +6,53 @@
 
 Connector::Connector(LogicBlock* a, const std::string& aIndex, 
 	LogicBlock* b, const std::string& bIndex, bool aIn, bool bIn) :
-	a(a), b(b)
+	a(a), b(b), aIn(aIn), bIn(bIn)
 {
-	WriteData* aport = aIn ? &a->input[0] : &a->output[0];
-	WriteData* bport = bIn ? &b->input[0] : &b->output[0];
-
 	this->aIndex = a->getConnectionIndex(aIndex, aIn);
 	this->bIndex = b->getConnectionIndex(bIndex, bIn);
-	if (!aIn)
-		this->aIndex |= 0b10000000000000000000000000000000;
-	if (!bIn)
-		this->bIndex |= 0b10000000000000000000000000000000;
 
-	if (a->getConnectionIndex(aIndex, aIn) == -1)
+	if (this->aIndex == -1)
 		printf("%s.%c[%s] doesn't exist\n", a->getLabel().data(), aIn ? 'i' : 'o', aIndex.data());
-	if (b->getConnectionIndex(bIndex, bIn) == -1)
+	if (this->bIndex == -1)
 		printf("%s.%c[%s] doesn't exist\n", b->getLabel().data(), bIn ? 'i' : 'o', bIndex.data());
 }
 
-void Connector::tick()
+WriteData* Connector::getPort(bool a)
 {
-	bool aIn = !(this->aIndex & 0b10000000000000000000000000000000);
-	bool bIn = !(this->bIndex & 0b10000000000000000000000000000000);
-	WriteData* aport = aIn ? &a->input[0] : &a->output[0];
-	WriteData* bport = bIn ? &b->input[0] : &b->output[0];
+	if (a)
+	{
+		if (aIn)
+			return &this->a->input[0];
+		return &this->a->output[0];
+	}
+	if (bIn)
+		return &this->b->input[0];
+	return &this->b->output[0];
+}
 
-	int aIndex = this->aIndex;
-	if (aIndex < 0)
-		aIndex &= ~0b10000000000000000000000000000000;
-	int bIndex = this->bIndex;
-	if (bIndex < 0)
-		bIndex &= ~0b10000000000000000000000000000000;
+bool Connector::tick()
+{
+	WriteData* aport = getPort(true);
+	WriteData* bport = getPort(false);
 
 	if (aport[aIndex].data || !bport[bIndex].written)
 		bport[bIndex].data = aport[aIndex].data;
 	bport[bIndex].written = true;
+
+	hidden = (a->isHidden() || b->isHidden());
+	return !hidden;
 }
 
 void Connector::draw(SDL_Surface* surface, int state)
 {
-	if (a->isHidden() || b->isHidden())
+	if (hidden)
 		return;
 
 	Uint32 on = rgb(255, 255, 0);
 	Uint32 off = rgb(63, 63, 0);
 
-	bool aIn = !(this->aIndex & 0b10000000000000000000000000000000);
-	bool bIn = !(this->bIndex & 0b10000000000000000000000000000000);
-	WriteData* aport = aIn ? &a->input[0] : &a->output[0];
-	WriteData* bport = bIn ? &b->input[0] : &b->output[0];
-
-	int aIndex = this->aIndex;
-	if (aIndex & 0b10000000000000000000000000000000)
-		aIndex &= ~0b10000000000000000000000000000000;
-	int bIndex = this->bIndex;
-	if (bIndex < 0)
-		bIndex &= ~0b10000000000000000000000000000000;
+	WriteData* aport = getPort(true);
+	WriteData* bport = getPort(false);
 
 	Uint32 bgColorOn = rgb(63, 63, 63);
 	Uint32 bgColorBright = rgb(127, 127, 127);
@@ -85,9 +76,6 @@ void Connector::draw(SDL_Surface* surface, int state)
 		drawLineFromPoints(surface, p0.x, p0.y, p1.x - offset, p0.y, color);
 		drawLineFromPoints(surface, p1.x - offset, p0.y, p1.x - offset, p1.y, color);
 		drawLineFromPoints(surface, p1.x - offset, p1.y, p1.x, p1.y, color);
-
-		//drawLineFromPoints(surface, p0.x, p0.y, p1.x, p1.y, 
-		//	aport[aIndex].data ? on : off);
 
 		if (aport[aIndex].data || state == -1)
 			drawCircle(surface, p0.x, p0.y, LogicBlock::fontw / 2, color);

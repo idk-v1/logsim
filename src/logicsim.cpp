@@ -90,16 +90,16 @@ void LogicSim::connect(LogicBlock& a, const std::string& aIndex, LogicBlock& b,
 
 bool LogicSim::sortConnections()
 {
-	if (!sortingIn && !sortingOut)
+	if (!sorting)
 	{
 		sortProg = 0;
 		if (connectionsIn.size())
-			sortingIn = true;
+			sorting |= 1;
 		if (connectionsOut.size())
-			sortingOut = true;
+			sorting |= 2;
 	}
 
-	if (sortingIn)
+	if (sorting & 1)
 	{
 		if (connectionsIn.size())
 		{
@@ -128,12 +128,12 @@ bool LogicSim::sortConnections()
 		{
 			connectionsIn = tempSortVec;
 			tempSortVec.clear();
-			sortingIn = false;
-			if (!sortingOut)
+			sorting &= 2;;
+			if (!sorting)
 				return true;
 		}
 	}
-	else if (sortingOut)
+	else if (sorting & 2)
 	{
 		if (connectionsOut.size())
 		{
@@ -162,7 +162,7 @@ bool LogicSim::sortConnections()
 		{
 			connectionsOut = tempSortVec;
 			tempSortVec.clear();
-			sortingOut = false;
+			sorting = false;
 			return true;
 		}
 	}
@@ -178,8 +178,9 @@ float LogicSim::getSortProg()
 void LogicSim::buildFastBasicTick()
 {
 	fastBasicTick.reserve(LogicBlock::blockCount);
-	board.buildFastBasicTick(fastBasicTick);
-	fastBasicTick.shrink_to_fit();
+	board.buildFastBasicTick(fastBasicTick, true);
+	basicBlockCount = fastBasicTick.size();
+	board.buildFastBasicTick(fastBasicTick, false);
 }
 
 LogicBlock& LogicSim::add(const LogicBlock& block)
@@ -189,25 +190,51 @@ LogicBlock& LogicSim::add(const LogicBlock& block)
 
 void LogicSim::tick()
 {
-	board.resetWrittenTo();
-
-	for (auto& c : connections)
-		c.tick();
-
-	for (auto& c : connectionsIn)
-		c.tick();
-
 	if (fastBasicTick.size())
 		for (auto& b : fastBasicTick)
-			b->tick();
+			b->resetWrittenTo();
+	else
+		board.resetWrittenToRec();
+
+	static size_t lastVisCount = wireCount;
+	size_t visCount = 0;
+	for (auto& c : connections)
+		visCount += c.tick();
+
+	for (auto& c : connectionsIn)
+		visCount += c.tick();
+
+	if (fastBasicTick.size())
+		for (size_t i = 0; i < basicBlockCount; ++i)
+			fastBasicTick[i]->tick();
 	else
 		board.tick();
 
 	for (auto& c : connectionsInOut)
-		c.tick();
+		visCount += c.tick();
 
 	for (auto& c : connectionsOut)
-		c.tick();
+		visCount += c.tick();
+
+	if (visCount != lastVisCount)
+	{
+		visWires.resize(visCount);
+		size_t index = 0;
+		for (size_t i = 0; i < connections.size(); ++i)
+			if (!connections[i].hidden)
+				visWires[index++] = &connections[i];
+		for (size_t i = 0; i < connectionsIn.size(); ++i)
+			if (!connectionsIn[i].hidden)
+				visWires[index++] = &connectionsIn[i];
+		for (size_t i = 0; i < connectionsOut.size(); ++i)
+			if (!connectionsOut[i].hidden)
+				visWires[index++] = &connectionsOut[i];
+		for (size_t i = 0; i < connectionsInOut.size(); ++i)
+			if (!connectionsInOut[i].hidden)
+				visWires[index++] = &connectionsInOut[i];
+	}
+
+	lastVisCount = visCount;
 }
 
 void LogicSim::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick)
@@ -253,14 +280,8 @@ void LogicSim::draw(SDL_Surface* surface)
 
 				if (visibleWires)
 				{
-					for (auto& c : connections)
-						c.draw(rendered, -1);
-
-					for (auto& c : connectionsIn)
-						c.draw(rendered, -1);
-
-					for (auto& c : connectionsOut)
-						c.draw(rendered, -1);
+					for (auto& c : visWires)
+						c->draw(rendered, -1);
 				}
 			}
 			memcpy(surface->pixels, rendered->pixels,
@@ -275,14 +296,8 @@ void LogicSim::draw(SDL_Surface* surface)
 
 		if (visibleWires)
 		{
-			for (auto& c : connections)
-				c.draw(surface, -1);
-
-			for (auto& c : connectionsIn)
-				c.draw(surface, -1);
-
-			for (auto& c : connectionsOut)
-				c.draw(surface, -1);
+			for (auto& c : visWires)
+				c->draw(surface, -1);
 		}
 	}
 
@@ -290,14 +305,8 @@ void LogicSim::draw(SDL_Surface* surface)
 
 	if (visibleWires)
 	{
-		for (auto& c : connections)
-			c.draw(surface, 1);
-
-		for (auto& c : connectionsIn)
-			c.draw(surface, 1);
-
-		for (auto& c : connectionsOut)
-			c.draw(surface, 1);
+		for (auto& c : visWires)
+			c->draw(surface, 1);
 	}
 
 	lastx = scrollx;

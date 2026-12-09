@@ -11,7 +11,9 @@ struct Connector
 	Connector(LogicBlock* a, const std::string& aIndex, LogicBlock* b, 
 		const std::string& bIndex, bool aIn, bool bIn);
 
-	void tick();
+	WriteData* getPort(bool a);
+
+	bool tick();
 
 	// state:
 	// -1: force off
@@ -20,9 +22,10 @@ struct Connector
 	//  1: only on
 	void draw(SDL_Surface* surface, int state);
 
-	// i hate references
 	LogicBlock* a, * b;
-	int aIndex, bIndex;
+	int aIndex = 0, bIndex = 0;
+	bool aIn = false, bIn = false;
+	bool hidden = false;
 };
 
 #define inout true, false

@@ -85,6 +85,7 @@ struct LogicBlock
 	int getConnectionIndex(const std::string& name, bool isInput);
 
 	void resetWrittenTo();
+	void resetWrittenToRec();
 
 	bool isHidden() const;
 	bool isExpanded() const;
@@ -95,7 +96,7 @@ struct LogicBlock
 
 	void reset();
 
-	void buildFastBasicTick(std::vector<LogicBlock*>& vec);
+	void buildFastBasicTick(std::vector<LogicBlock*>& vec, bool basic);
 
 	std::vector<WriteData> input;
 	std::vector<WriteData> output;

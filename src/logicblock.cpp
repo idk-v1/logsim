@@ -356,6 +356,68 @@ void LogicBlock::resetWrittenTo()
 	uint64_t mask8 = 0x0101010101010101;
 	uint32_t mask4 = 0x01010101;
 	uint16_t mask2 = 0x0101;
+	if (input.size() == 1)
+	{
+		input[0].written = 0;
+	}
+	else if (input.size() == 2)
+	{
+		input[0].written = 0;
+		input[1].written = 0;
+	}
+	else
+	{
+		int i = 0;
+		for (; i + 7 < input.size(); i += 8)
+			*((uint64_t*)&input[i]) &= mask8;
+		if (i + 3 < input.size())
+		{
+			*((uint32_t*)&input[i]) &= mask4;
+			i += 4;
+		}
+		if (i + 1 < input.size())
+		{
+			*((uint16_t*)&input[i]) &= mask2;
+			i += 2;
+		}
+		if (i < input.size())
+			input[i].written = 0;
+	}
+
+	if (output.size() == 1)
+	{
+		output[0].written = 0;
+	}
+	else if (output.size() == 2)
+	{
+		output[0].written = 0;
+		output[1].written = 0;
+	}
+	else
+	{
+		int i = 0;
+		for (; i + 7 < output.size(); i += 8)
+			*((uint64_t*)&output[i]) &= mask8;
+		if (i + 3 < output.size())
+		{
+			*((uint32_t*)&output[i]) &= mask4;
+			i += 4;
+		}
+		if (i + 1 < output.size())
+		{
+			*((uint16_t*)&output[i]) &= mask2;
+			i += 2;
+		}
+		if (i < output.size())
+			output[i].written = 0;
+	}
+}
+
+void LogicBlock::resetWrittenToRec()
+{
+	uint64_t mask8 = 0x0101010101010101;
+	uint32_t mask4 = 0x01010101;
+	uint16_t mask2 = 0x0101;
 	int i = 0;
 	for (; i + 7 < input.size(); i += 8)
 		*((uint64_t*)&input[i]) &= mask8;
@@ -389,7 +451,7 @@ void LogicBlock::resetWrittenTo()
 		output[i].written = 0;
 
 	for (auto& b : blocks)
-		b.resetWrittenTo();
+		b.resetWrittenToRec();
 }
 
 bool LogicBlock::isHidden() const
@@ -455,13 +517,21 @@ void LogicBlock::reset()
 		b.reset();
 }
 
-void LogicBlock::buildFastBasicTick(std::vector<LogicBlock*>& vec)
+void LogicBlock::buildFastBasicTick(std::vector<LogicBlock*>& vec, bool basic)
 {
-	if (label < BuiltInBlocks::Max)
-		vec.push_back(this);
+	if (basic)
+	{
+		if (label < BuiltInBlocks::Max)
+			vec.push_back(this);
+	}
+	else
+	{
+		if (label >= BuiltInBlocks::Max)
+			vec.push_back(this);
+	}
 
 	for (auto& b : blocks)
-		b.buildFastBasicTick(vec);
+		b.buildFastBasicTick(vec, basic);
 }
 
 LogicTemplate::LogicTemplate(const std::string& in, const std::string& out, const std::string& label)

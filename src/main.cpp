@@ -35,7 +35,7 @@ int main()
 
 	bool visableWires = true;
 
-	bool simBuilt = false;
+	bool simBuilt = !false;
 
 	// hacky fix for oscillating flip flops at beginning
 	// idk how this fixes it

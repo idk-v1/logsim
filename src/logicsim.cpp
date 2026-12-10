@@ -201,8 +201,9 @@ void LogicSim::tick()
 	for (auto& c : connections)
 		visCount += c.tick();
 
-	for (auto& c : connectionsIn)
-		visCount += c.tick();
+	// rip loading screen, you will be missed
+	for (auto c = connectionsIn.rbegin(); c != connectionsIn.rend(); ++c)
+		visCount += (*c).tick();
 
 	if (fastBasicTick.size())
 		for (size_t i = 0; i < basicBlockCount; ++i)

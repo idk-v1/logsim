@@ -2343,7 +2343,7 @@ static LogicBlock& createInstrDec(LogicSim& sim, LogicBlock& parent, int n)
 
 	LogicBlock& addGateA = createNBitIsEqualConstDataSigGate(sim, add, n, 0x0B);
 	LogicBlock& addGateB = createNBitIsEqualConstDataSigGate(sim, add, n, 0x0B);
-	LogicBlock& minusOne = createNBitNumber(sim, add, n, -1);
+	LogicBlock& one = add.add(LogicBlockOn);
 
 	addGateA.setPos(15, 15);
 
@@ -2362,8 +2362,8 @@ static LogicBlock& createInstrDec(LogicSim& sim, LogicBlock& parent, int n)
 	memAingate.setPos(450, 15);
 	memAindelay.setPos(550, 15);
 
-	LogicBlock& adder = createNBitAdd(sim, add, n);
-	adder.setPos(650, 100);
+	LogicBlock& subber = createNBitSub(sim, add, n);
+	subber.setPos(650, 100);
 
 	LogicBlock& dataoutgate = createNBitGate(sim, add, n);
 	LogicBlock& addroutgate = createNBitGate(sim, add, n);
@@ -2401,32 +2401,30 @@ static LogicBlock& createInstrDec(LogicSim& sim, LogicBlock& parent, int n)
 	sim.connect(memAgate, "sigout", add, "rsigout", outout);
 	sim.connect(memAgate, "out[]", add, "addr[]", outout);
 
-	sim.connect(memA, "wsigout", adder, "sigin");
-	sim.connect(memA, "out[]", adder, "a[]");
-	sim.connect(minusOne, "out[]", adder, "b[]");
+	sim.connect(memA, "wsigout", subber, "sigin");
+	sim.connect(memA, "out[]", subber, "a[]");
+	sim.connect(one, "out", subber, "b[0]");
 
-	sim.connect(adder, "sigout", dataoutgate, "write");
-	sim.connect(adder, "out[]", dataoutgate, "in[]");
-	sim.connect(adder, "sigout", addroutgate, "write");
+	sim.connect(subber, "sigout", dataoutgate, "write");
+	sim.connect(subber, "out[]", dataoutgate, "in[]");
+	sim.connect(subber, "sigout", addroutgate, "write");
 	sim.connect(addGateA, "data[]", addroutgate, "in[]");
 	sim.connect(dataoutgate, "out[]", add, "data[]", outout);
 	sim.connect(addroutgate, "out[]", add, "addr[]", outout);
 	sim.connect(addroutgate, "sigout", add, "wsigout", outout);
 
-	sim.connect(adder, "sigout", retflipflop, "set");
+	sim.connect(subber, "sigout", retflipflop, "set");
 	sim.connect(retflipflop, "out", retflipand, "a");
 	sim.connect(retflipand, "out", retflipflop, "reset");
 	sim.connect(add, "wsigin", retflipand, "b", inin);
 
-	sim.connect(adder, "out[]", iszero, "in[]");
+	sim.connect(subber, "out[]", iszero, "in[]");
 	sim.connect(retflipand, "out", flaggate, "write");
 	sim.connect(flaggate, "sigout", add, "sigout", outout);
 	sim.connect(iszero, "out", flaggate, "in[0]");
-	sim.connect(adder, "overflow", flaggate, "in[1]");
+	sim.connect(subber, "overflow", flaggate, "in[1]");
 	sim.connect(flaggate, "out[0]", add, "zero", outout);
 	sim.connect(flaggate, "out[1]", add, "over", outout);
-
-	printf("createInstrDec still needs overflow correction from subtraction\n");
 
 	return add;
 }

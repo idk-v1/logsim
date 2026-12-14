@@ -158,6 +158,8 @@ PIXEL_FN void drawLineFromPoints(SDL_Surface* surface, Sint32 x0, Sint32 y0, Sin
 {
 	Sint32 dx = x1 - x0;
 	Sint32 dy = y1 - y0;
+	if (dx == 0 && dy == 0)
+		return;
 
 	if ((x0 < 0 && x1 < 0) || 
 		(y0 < 0 && y1 < 0) || 

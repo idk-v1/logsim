@@ -73,9 +73,35 @@ void Connector::draw(SDL_Surface* surface, int state)
 		}
 			
 		int offset = (p1.y - b->getPos().y) / 2;
-		drawLineFromPoints(surface, p0.x, p0.y, p1.x - offset, p0.y, color);
-		drawLineFromPoints(surface, p1.x - offset, p0.y, p1.x - offset, p1.y, color);
-		drawLineFromPoints(surface, p1.x - offset, p1.y, p1.x, p1.y, color);
+		int offseta = (p0.y - a->getPos().y) / 2;
+		int w0x, w0y, w1x, w1y;
+		int wrapx = p0.x + (p0.x > p1.x && !aIn) * offseta;
+		int wrapy = (p0.x > p1.x && !aIn) ?
+			(a->getPos().y + (p0.y < p1.y ? 
+				a->getSize().y + offseta : -offseta)) : p0.y;
+		int points[] = 
+		{
+			p0.x,          p0.y,
+
+			wrapx,         p0.y,
+
+			wrapx,         wrapy,
+
+			p1.x - offset, wrapy,
+			p1.x - offset, p1.y,
+			p1.x,          p1.y
+		};
+		w1x = points[0];
+		w1y = points[1];
+		int start = 2;
+		for (int i = start; i + 1 < sizeof(points) / sizeof(int); i += 2)
+		{
+			w0x = w1x;
+			w0y = w1y;
+			w1x = points[i + 0];
+			w1y = points[i + 1];
+			drawLineFromPoints(surface, w0x, w0y, w1x, w1y, color);
+		}
 
 		if (aport[aIndex].data || state == -1)
 			drawCircle(surface, p0.x, p0.y, LogicBlock::fontw / 2, color);

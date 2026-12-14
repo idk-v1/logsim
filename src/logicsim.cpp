@@ -314,7 +314,7 @@ void LogicSim::draw(SDL_Surface* surface)
 	lasty = scrolly;
 }
 
-void LogicSim::setZoom(int scale, int screenw, int screenh)
+void LogicSim::setZoom(int scale, int screenw, int screenh, int mousex, int mousey)
 {
 	if (scale >= 0)
 	{
@@ -353,9 +353,9 @@ void LogicSim::setZoom(int scale, int screenw, int screenh)
 	}
 }
 
-void LogicSim::zoom(int scale, int screenw, int screenh)
+void LogicSim::zoom(int scale, int screenw, int screenh, int mousex, int mousey)
 {
-	setZoom(this->scale + scale, screenw, screenh);
+	setZoom(this->scale + scale, screenw, screenh, mousex, mousey);
 }
 
 void LogicSim::setScroll(int x, int y)

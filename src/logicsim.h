@@ -30,8 +30,8 @@ struct LogicSim
 
 	void draw(SDL_Surface* surface);
 
-	void setZoom(int scale, int screenw, int screenh);
-	void zoom(int scale, int screenw, int screenh);
+	void setZoom(int scale, int screenw, int screenh, int mousex, int mousey);
+	void zoom(int scale, int screenw, int screenh, int mousex, int mousey);
 	void setScroll(int x, int y);
 	void scroll(int x, int y);
 

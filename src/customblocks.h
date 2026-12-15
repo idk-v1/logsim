@@ -1767,8 +1767,8 @@ static LogicBlock& createFlagRegister(LogicSim& sim, LogicBlock& parent)
 	sim.connect(flags, "amdata[0]", am0, "data", inin);
 	sim.connect(am0, "out", flags, "am[0]", outout);
 
-	sim.connect(flags, "amwrite[1]", am0, "write", inin);
-	sim.connect(flags, "amdata[1]", am0, "data", inin);
+	sim.connect(flags, "amwrite[1]", am1, "write", inin);
+	sim.connect(flags, "amdata[1]", am1, "data", inin);
 	sim.connect(am1, "out", flags, "am[1]", outout);
 
 	sim.connect(flags, "amwrite[2]", am2, "write", inin);
@@ -1857,6 +1857,65 @@ static LogicBlock& createAddressMode(LogicSim& sim, LogicBlock& parent, int n)
 	LogicBlock& notsiggate = addr.add(LogicBlockAnd);
 	sim.connect(addr, "sigin", notsiggate, "a", inin);
 	sim.connect(notzero, "out", notsiggate, "b");
+
+	LogicBlock& mem0 = createNBitMemory(sim, addr, n);
+	LogicBlock& mem1 = createNBitMemory(sim, addr, n);
+	LogicBlock& mem2 = createNBitMemory(sim, addr, n);
+	sim.connect(addr, "am[0]", mem0, "read", inin);
+	sim.connect(addr, "am[1]", mem1, "read", inin);
+	sim.connect(addr, "am[2]", mem2, "read", inin);
+	sim.connect(mem0, "out[]", addr, "p0[]", outout);
+	sim.connect(mem1, "out[]", addr, "p1[]", outout);
+	sim.connect(mem2, "out[]", addr, "p2[]", outout);
+
+	LogicBlock& flipflop0 = createFlipFlop(sim, addr);
+	LogicBlock& flipflop1 = createFlipFlop(sim, addr);
+	LogicBlock& flipflop2 = createFlipFlop(sim, addr);
+	LogicBlock& flipand0 = addr.add(LogicBlockAnd);
+	LogicBlock& flipand1 = addr.add(LogicBlockAnd);
+	LogicBlock& flipand2 = addr.add(LogicBlockAnd);
+	sim.connect(flipflop0, "out", flipand0, "a");
+	sim.connect(flipand0, "out", flipflop0, "reset");
+	sim.connect(flipflop1, "out", flipand1, "a");
+	sim.connect(flipand1, "out", flipflop1, "reset");
+	sim.connect(flipflop2, "out", flipand2, "a");
+	sim.connect(flipand2, "out", flipflop2, "reset");
+
+	sim.connect(notsiggate, "out", flipflop0, "set");
+	sim.connect(flipand0, "out", flipflop1, "set");
+	sim.connect(flipand1, "out", flipflop2, "set");
+
+	// address output (read)
+	LogicBlock& addrgate0 = createNBitGate(sim, addr, n);
+	LogicBlock& addrgate1 = createNBitGate(sim, addr, n);
+	LogicBlock& addrgate2 = createNBitGate(sim, addr, n);
+	sim.connect(addr, "p0[]", addrgate0, "in[]", inin);
+	sim.connect(addr, "p1[]", addrgate1, "in[]", inin);
+	sim.connect(addr, "p2[]", addrgate2, "in[]", inin);
+	sim.connect(notsiggate, "out", addrgate0, "write");
+	sim.connect(flipand0, "out", addrgate1, "write");
+	sim.connect(flipand1, "out", addrgate2, "write");
+	sim.connect(addrgate0, "out[]", addr, "addr[]", outout);
+	sim.connect(addrgate1, "out[]", addr, "addr[]", outout);
+	sim.connect(addrgate2, "out[]", addr, "addr[]", outout);
+	sim.connect(addrgate0, "sigout", addr, "rsigout", outout);
+	sim.connect(addrgate1, "sigout", addr, "rsigout", outout);
+	sim.connect(addrgate2, "sigout", addr, "rsigout", outout);
+
+	// read input
+	LogicBlock& inputbuf = createNDelayBuf(sim, addr, 1, n);
+	sim.connect(addr, "memin[]", inputbuf, "in[]", inin);
+	sim.connect(addr, "rsigin", flipand0, "b", inin);
+	sim.connect(addr, "rsigin", flipand1, "b", inin);
+	sim.connect(addr, "rsigin", flipand2, "b", inin);
+	sim.connect(inputbuf, "out[]", mem0, "data[]");
+	sim.connect(inputbuf, "out[]", mem1, "data[]");
+	sim.connect(inputbuf, "out[]", mem2, "data[]");
+	sim.connect(flipand0, "out", mem0, "write");
+	sim.connect(flipand1, "out", mem1, "write");
+	sim.connect(flipand2, "out", mem2, "write");
+
+	sim.connect(mem2, "wsigout", addr, "sigout", outout);
 
 	return addr;
 }
@@ -4333,10 +4392,13 @@ static LogicBlock& createInstrSetAddrMode(LogicSim& sim, LogicBlock& parent, int
 	sim.connect(flags, "flags[]", flagsGateA, "data[]", inin);
 	sim.connect(flags, "sigin", flagsGateA, "sigin", inin);
 
-	sim.connect(flagsGateA, "data[0]", flags, "amdata[0]", outout);
-	sim.connect(flagsGateA, "data[1]", flags, "amdata[1]", outout);
-	sim.connect(flagsGateA, "data[2]", flags, "amdata[2]", outout);
-	sim.connect(flagsGateA, "sigout", flags, "sigout", outout);
+	LogicBlock& gate = createNBitGate(sim, flags, 3);
+	sim.connect(flagsGateA, "data[0]", gate, "in[0]");
+	sim.connect(flagsGateA, "data[1]", gate, "in[1]");
+	sim.connect(flagsGateA, "data[2]", gate, "in[2]");
+	sim.connect(flagsGateA, "sigout", gate, "write");
+	sim.connect(gate, "out[]", flags, "amdata[]", outout);
+	sim.connect(gate, "sigout", flags, "sigout", outout);
 
 	return flags;
 }

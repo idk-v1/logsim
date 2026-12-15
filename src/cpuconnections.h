@@ -7,7 +7,7 @@ LogicBlock& instr_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_da
 LogicBlock& param1_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param1_data);
 LogicBlock& param2_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param2_data);
 LogicBlock& param3_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param3_data);
-LogicBlock& registers = createAddrMemory(sim, sim.getBoard(), n, n, 64);
+LogicBlock& registers = createAddrMemory(sim, sim.getBoard(), n, n, 16);
 
 LogicBlock& flags = createFlagRegister(sim, sim.getBoard());
 registers.setPos(700, 15);
@@ -32,10 +32,10 @@ sim.connect(readROM, "out", param1_rom, "read");
 sim.connect(readROM, "out", param2_rom, "read");
 sim.connect(readROM, "out", param3_rom, "read");
 
-LogicBlock& pcdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true);
+LogicBlock& pcdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true, 0);
 pcdisplay.setPos(15, 350);
 sim.connect(pc, "data[]", pcdisplay, "in[]");
-LogicBlock& opdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true);
+LogicBlock& opdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true, 0);
 opdisplay.setPos(15, 550);
 sim.connect(instr_rom, "out[]", opdisplay, "in[]");
 

@@ -1346,6 +1346,123 @@ static LogicBlock& createNPulse(LogicSim& sim, LogicBlock& parent, int n)
 // 0 cycle read
 // in: data, write
 // out: out
+
+
+
+// in: in[] (n digits, n*4 input bits)
+static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int n, bool vertical, bool reverse, int wrapAt)
+{
+	LogicBlock& display = parent.add(LogicBlock(arrayToStr("in", n * 4), "", std::to_string(n) + "hexDisplay"));
+	display.setExpand(true);
+
+	int connections[16] =
+	{
+	//    210
+	//    4 3
+	//    765
+	//    9 8
+	//    ABC
+	//    CBA9876543210
+		0b0101110111010, // 0
+		0b1001010010100, // 1
+		0b1110101010011, // 2
+		0b0111001110011, // 3
+		0b1001011111101, // 4
+		0b0111001001111, // 5
+		0b0101101101010, // 6
+		0b1001010010111, // 7
+		0b0101101011010, // 8
+		0b0101011011010, // 9
+		0b1011111111010, // A
+		0b0111101111011, // B
+		0b1100100101110, // C
+		0b0111110111011, // D
+		0b1110111101111, // E
+		0b0010111101111, // F
+	};
+	int ledpos[54] =
+	{
+		0,0,   1,0, 2,0, 3,0,   4,0,
+		0,1, 0,2, 0,3,   4,1, 4,2, 4,3,
+		0,4,   1,4, 2,4, 3,4,   4,4,
+		0,5, 0,6, 0,7,   4,5, 4,6, 4,7,
+		0,8,   1,8, 2,8, 3,8,   4,8
+	};
+	int ledcount[13] = { 1, 3, 1, 3, 3, 1, 3, 1, 3, 3, 1, 3, 1 };
+
+	for (int d = 0; d < n; ++d)
+	{
+		std::vector<LogicBlock*> leds[13];
+		LogicBlock* equals[16];
+		for (int i = 0; i < 16; ++i)
+		{
+			LogicBlock& temp = createNBitIsEqualConst(sim, display, 4, i);
+			equals[i] = &temp;
+			for (int ii = 0; ii < 4; ++ii)
+			{
+				sim.connect(display, arrayToStr("in", d * 4 + ii),
+					*equals[i], arrayToStr("in", ii), inin);
+			}
+		}
+		int hoff = (vertical ? 0 : 120 * (reverse ? (n - 1 - d) : d)) + 150;
+		int voff = (!vertical ? 0 : 200 * (reverse ? (n - 1 - d) : d)) + 15;
+		if (wrapAt)
+		{
+			if (d)
+			{
+				int wrap = d / wrapAt;
+				if (vertical)
+				{
+					hoff += 120 * wrap;
+					voff += 200 * wrapAt * (reverse ? 1 : -1) * wrap;
+				}
+				else
+				{
+					hoff += 120 * wrapAt * (reverse ? 1 : -1) * wrap;
+					voff += 200 * wrap;
+				}
+			}
+			if (reverse)
+			{
+				if (vertical)
+				{
+					voff = 200 * n + 15 - voff;
+				}
+				else
+				{
+					hoff = 120 * n + 150 - hoff;
+				}
+			}
+		}
+		int posindex = 0;
+		for (int i = 0; i < 13; ++i)
+		{
+			std::vector<LogicBlock*> segs;
+			leds[i] = segs;
+			for (int ii = 0; ii < ledcount[i]; ++ii)
+			{
+				LogicBlock& temp = display.add(LogicBlockLED);
+				temp.setPos(hoff + 20 * ledpos[posindex + 0],
+					voff + 20 * ledpos[posindex + 1]);
+				posindex += 2;
+				leds[i].push_back(&temp);
+			}
+
+			for (int ii = 0; ii < 16; ++ii)
+			{
+				if (connections[ii] & (1 << i))
+					for (int iii = 0; iii < leds[i].size(); ++iii)
+						sim.connect(*equals[ii], "out", *leds[i][iii], "in");
+			}
+		}
+	}
+
+	return display;
+}
+
+
+// in: data, write
+// out: out
 static LogicBlock& createMemoryCell(LogicSim& sim, LogicBlock& parent)
 {
 	LogicBlock& mem = parent.add(LogicBlock("data|write", "out", "memoryCell"));
@@ -1444,6 +1561,10 @@ static LogicBlock& createAddrMemory(LogicSim& sim, LogicBlock& parent, int addrB
 		"|write|read", arrayToStr("out", bitsPerByte) + "|wsigout|rsigout", 
 		std::to_string(addrBits) + "bitAddrMem"));
 
+	LogicBlock& display = createHexDisplayN(sim, addr, n * (bitsPerByte / 4), false, false, 8);
+	display.setPos(400, 15);
+
+	int memindex = 0;
 	for (int i = 0; i < n; ++i)
 	{
 		LogicBlock& mem = createNBitMemory(sim, addr, bitsPerByte);
@@ -1485,6 +1606,15 @@ static LogicBlock& createAddrMemory(LogicSim& sim, LogicBlock& parent, int addrB
 		sim.connect(mem, "out[]", addr, "out[]", outout);
 		sim.connect(mem, "wsigout", addr, "wsigout", outout);
 		sim.connect(mem, "rsigout", addr, "rsigout", outout);
+
+		for (auto it = mem.getBlocks().begin(); it != mem.getBlocks().end(); ++it)
+		{
+			if (it->getLabel() == "memoryCell")
+			{
+				sim.connect(*it, "out", display, arrayToStr("in", memindex));
+				++memindex;
+			}
+		}
 	}
 
 	return addr;
@@ -1697,6 +1827,7 @@ static LogicBlock& createAddressMode(LogicSim& sim, LogicBlock& parent, int n)
 	LogicBlock& p2Gate = createNBitGate(sim, addr, n);
 	LogicBlock& siggate = addr.add(LogicBlockAnd);
 
+	// passthru here
 	LogicBlock& am0not = addr.add(LogicBlockNot);
 	LogicBlock& am1not = addr.add(LogicBlockNot);
 	LogicBlock& am2not = addr.add(LogicBlockNot);
@@ -1720,34 +1851,12 @@ static LogicBlock& createAddressMode(LogicSim& sim, LogicBlock& parent, int n)
 	sim.connect(iszero, "out", siggate, "b");
 	sim.connect(siggate, "out", addr, "sigout", outout);
 
+	// load from mem
 	LogicBlock& notzero = addr.add(LogicBlockNot);
 	sim.connect(iszero, "out", notzero, "in");
 	LogicBlock& notsiggate = addr.add(LogicBlockAnd);
 	sim.connect(addr, "sigin", notsiggate, "a", inin);
 	sim.connect(notzero, "out", notsiggate, "b");
-
-	LogicBlock& flip0 = createFlipFlop(sim, addr);
-	LogicBlock& flipand0 = addr.add(LogicBlockAnd);
-	LogicBlock& mem0 = createNBitMemory(sim, addr, n);
-	LogicBlock& addr0 = createNBitGate(sim, addr, n);
-	sim.connect(addr, "p0[]", addr0, "in[]", inin);
-	sim.connect(addr, "am[0]", addr0, "write", inin);
-	sim.connect(addr0, "out[]", addr, "addr[]", outout);
-	sim.connect(addr0, "sigout", addr, "rsigout", outout);
-
-	sim.connect(notsiggate, "out", flip0, "set");
-	sim.connect(flip0, "out", flipand0, "a");
-	sim.connect(flipand0, "out", flip0, "reset");
-	sim.connect(addr, "rsigin", flipand0, "b", inin);
-
-
-	LogicBlock& flip1 = createFlipFlop(sim, addr);
-	LogicBlock& flipand1 = addr.add(LogicBlockAnd);
-	LogicBlock& mem1 = createNBitMemory(sim, addr, n);
-	
-	LogicBlock& flip2 = createFlipFlop(sim, addr);
-	LogicBlock& flipand2 = addr.add(LogicBlockAnd);
-	LogicBlock& mem2 = createNBitMemory(sim, addr, n);
 
 	return addr;
 }
@@ -4351,87 +4460,4 @@ static LogicBlock& createNBitNumberEditorCtrl(LogicSim& sim, LogicBlock& parent,
 	sim.connect(edit, "sigout", ctrl, "sigout", outout);
 
 	return ctrl;
-}
-
-// in: in[] (n digits, n*4 input bits)
-static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int n, bool vertical, bool reverse)
-{
-	LogicBlock& display = parent.add(LogicBlock(arrayToStr("in", n * 4), "", "hexDisplay"));
-	display.setExpand(true);
-
-	int connections[16] =
-	{
-	//    210
-	//    4 3
-	//    765
-	//    9 8
-	//    ABC
-	//    CBA9876543210
-		0b0101110111010, // 0
-		0b1001010010100, // 1
-		0b1110101010011, // 2
-		0b0111001110011, // 3
-		0b1001011111101, // 4
-		0b0111001001111, // 5
-		0b0101101101010, // 6
-		0b1001010010111, // 7
-		0b0101101011010, // 8
-		0b0101011011010, // 9
-		0b1011111111010, // A
-		0b0111101111011, // B
-		0b1100100101110, // C
-		0b0111110111011, // D
-		0b1110111101111, // E
-		0b0010111101111, // F
-	};
-	int ledpos[54] =
-	{
-		0,0,   1,0, 2,0, 3,0,   4,0,
-		0,1, 0,2, 0,3,   4,1, 4,2, 4,3,
-		0,4,   1,4, 2,4, 3,4,   4,4,
-		0,5, 0,6, 0,7,   4,5, 4,6, 4,7,
-		0,8,   1,8, 2,8, 3,8,   4,8
-	};
-	int ledcount[13] = { 1, 3, 1, 3, 3, 1, 3, 1, 3, 3, 1, 3, 1 };
-
-	for (int d = 0; d < n; ++d)
-	{
-		std::vector<LogicBlock*> leds[13];
-		LogicBlock* equals[16];
-		for (int i = 0; i < 16; ++i)
-		{
-			LogicBlock& temp = createNBitIsEqualConst(sim, display, 4, i);
-			equals[i] = &temp;
-			for (int ii = 0; ii < 4; ++ii)
-			{
-				sim.connect(display, arrayToStr("in", d * 4 + ii),
-					*equals[i], arrayToStr("in", ii), inin);
-			}
-		}
-		int hoff = (vertical ? 0 : 120 * (reverse ? (n - 1 - d) : d)) + 150;
-		int voff = (!vertical ? 0 : 200 * (reverse ? (n - 1 - d) : d)) + 15;
-		int posindex = 0;
-		for (int i = 0; i < 13; ++i)
-		{
-			std::vector<LogicBlock*> segs;
-			leds[i] = segs;
-			for (int ii = 0; ii < ledcount[i]; ++ii)
-			{
-				LogicBlock& temp = display.add(LogicBlockLED);
-				temp.setPos(hoff + 20 * ledpos[posindex + 0],
-					voff + 20 * ledpos[posindex + 1]);
-				posindex += 2;
-				leds[i].push_back(&temp);
-			}
-
-			for (int ii = 0; ii < 16; ++ii)
-			{
-				if (connections[ii] & (1 << i))
-					for (int iii = 0; iii < leds[i].size(); ++iii)
-						sim.connect(*equals[ii], "out", *leds[i][iii], "in");
-			}
-		}
-	}
-
-	return display;
 }

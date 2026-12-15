@@ -110,6 +110,8 @@ struct LogicBlock
 	std::string getLabel();
 	int getLabelIndex();
 
+	std::list<LogicBlock>& getBlocks();
+
 	static size_t blockCount;
 	static int fontw, fonth, fontsize, posMul;
 

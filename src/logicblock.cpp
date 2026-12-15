@@ -46,19 +46,19 @@ void LogicBlock::tick()
 	switch (label)
 	{
 	case BuiltInBlocks::And: // and
-		output[0].data = input[0].data && input[1].data; break;
+		output[0].data = input[0].data & input[1].data; break;
 	case BuiltInBlocks::Or: // or
-		output[0].data = input[0].data || input[1].data; break;
+		output[0].data = input[0].data | input[1].data; break;
 	case BuiltInBlocks::Nor: // nor
-		output[0].data = !(input[0].data || input[1].data); break;
+		output[0].data = ~(input[0].data | input[1].data) & 1; break;
 	case BuiltInBlocks::Nand: // nand
-		output[0].data = !(input[0].data && input[1].data); break;
+		output[0].data = ~(input[0].data & input[1].data) & 1; break;
 	case BuiltInBlocks::Xnor: // xnor
-		output[0].data = !(input[0].data != input[1].data); break;
+		output[0].data = ~(input[0].data != input[1].data) & 1; break;
 	case BuiltInBlocks::Xor: // xor
 		output[0].data = input[0].data != input[1].data; break;
 	case BuiltInBlocks::Not: // not
-		output[0].data = !input[0].data; break;
+		output[0].data = ~input[0].data & 1; break;
 	case BuiltInBlocks::Delay: // delay
 	case BuiltInBlocks::LED: // led
 		output[0].data = input[0].data; break;
@@ -113,7 +113,7 @@ void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, 
 	if (label == BuiltInBlocks::Toggle) // toggle
 	{
 		if (mouseOverBody && clickOnce)
-			output[0].data = !output[0].data;
+			output[0].data ^= 1;
 	}
 	else if (label == BuiltInBlocks::Button) // button
 		output[0].data |= (mouseOverBody && clickOnce);
@@ -495,6 +495,11 @@ std::string LogicBlock::getLabel()
 int LogicBlock::getLabelIndex()
 {
 	return label;
+}
+
+std::list<LogicBlock>& LogicBlock::getBlocks()
+{
+	return blocks;
 }
 
 int LogicBlock::findTempl(const std::string& name)

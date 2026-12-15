@@ -171,7 +171,11 @@ int main()
 				drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
 
 			SDL_UpdateWindowSurface(window);
+			if (pause)
+				SDL_Delay(10);
 		}
+		else if (pause)
+			SDL_Delay(100);
 	}
 	SDL_DestroyWindow(window);
 

@@ -152,7 +152,7 @@ int main()
 
 		if (surface)
 		{
-			sim.draw(surface);
+			sim.draw(surface, pause);
 
 			LogicBlock* held = sim.getHeld();
 			if (held)

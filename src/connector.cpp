@@ -45,6 +45,7 @@ bool Connector::tick()
 
 void Connector::draw(SDL_Surface* surface, int state)
 {
+	hidden = (a->isHidden() || b->isHidden());
 	if (hidden)
 		return;
 

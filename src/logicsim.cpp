@@ -253,7 +253,7 @@ void LogicSim::interact(int mousex, int mousey, int oldmousex, int oldmousey, bo
 		held = NULL;
 }
 
-void LogicSim::draw(SDL_Surface* surface)
+void LogicSim::draw(SDL_Surface* surface, bool paused)
 {
 	static int lastx = 0;
 	static int lasty = 0;
@@ -281,9 +281,27 @@ void LogicSim::draw(SDL_Surface* surface)
 
 				if (visibleWires)
 				{
-					for (auto& c : visWires)
-						c->draw(rendered, -1);
+					if (paused)
+					{
+						for (auto& c : connections)
+							c.draw(rendered, -1);
+
+						for (auto& c : connectionsIn)
+							c.draw(rendered, -1);
+
+						for (auto& c : connectionsOut)
+							c.draw(rendered, -1);
+
+						for (auto& c : connectionsInOut)
+							c.draw(rendered, -1);
+					}
+					else
+					{
+						for (auto& c : visWires)
+							c->draw(rendered, -1);
+					}
 				}
+
 			}
 			memcpy(surface->pixels, rendered->pixels,
 				surface->w * surface->h * sizeof(Uint32));
@@ -297,8 +315,25 @@ void LogicSim::draw(SDL_Surface* surface)
 
 		if (visibleWires)
 		{
-			for (auto& c : visWires)
-				c->draw(surface, -1);
+			if (paused)
+			{
+				for (auto& c : connections)
+					c.draw(surface, -1);
+
+				for (auto& c : connectionsIn)
+					c.draw(surface, -1);
+
+				for (auto& c : connectionsOut)
+					c.draw(surface, -1);
+
+				for (auto& c : connectionsInOut)
+					c.draw(surface, -1);
+			}
+			else
+			{
+				for (auto& c : visWires)
+					c->draw(surface, -1);
+			}
 		}
 	}
 
@@ -306,8 +341,25 @@ void LogicSim::draw(SDL_Surface* surface)
 
 	if (visibleWires)
 	{
-		for (auto& c : visWires)
-			c->draw(surface, 1);
+		if (paused)
+		{
+			for (auto& c : connections)
+				c.draw(surface, 1);
+
+			for (auto& c : connectionsIn)
+				c.draw(surface, 1);
+
+			for (auto& c : connectionsOut)
+				c.draw(surface, 1);
+
+			for (auto& c : connectionsInOut)
+				c.draw(surface, 1);
+		}
+		else
+		{
+			for (auto& c : visWires)
+				c->draw(surface, 1);
+		}
 	}
 
 	lastx = scrollx;

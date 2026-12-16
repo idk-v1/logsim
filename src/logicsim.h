@@ -28,7 +28,7 @@ struct LogicSim
 	void tick();
 	void interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick);
 
-	void draw(SDL_Surface* surface);
+	void draw(SDL_Surface* surface, bool paused);
 
 	void setZoom(int scale, int screenw, int screenh, int mousex, int mousey);
 	void zoom(int scale, int screenw, int screenh, int mousex, int mousey);

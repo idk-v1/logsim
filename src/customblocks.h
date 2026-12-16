@@ -1811,8 +1811,6 @@ static LogicBlock& createFlipFlop(LogicSim& sim, LogicBlock& parent)
 // out: p0[], p1[], p2[], addr[], rsigout, sigout
 static LogicBlock& createAddressMode(LogicSim& sim, LogicBlock& parent, int n)
 {
-	printf("createAddressMode still needs to be completed\n");
-
 	LogicBlock& addr = parent.add(LogicBlock(
 		arrayToStr("p0", n) + "|" + arrayToStr("p1", n) + "|" + arrayToStr("p2", n) + "|" +
 		arrayToStr("memin", n) + "|am[3]|rsigin|sigin",

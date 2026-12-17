@@ -12,7 +12,7 @@ LogicBlock& memory = createAddrMemory(sim, sim.getBoard(), n, n, memcount, false
 
 LogicBlock& flags = createFlagRegister(sim, sim.getBoard());
 registers.setPos(700, 15);
-memory.setPos(800, 15);
+memory.setPos(900, 15);
 flags.setPos(550, 15);
 
 LogicBlock& pc = createProgramCounter(sim, sim.getBoard(), n);
@@ -55,7 +55,7 @@ sim.connect(pc, "data[]", param2_rom, "addr[]");
 sim.connect(pc, "data[]", param3_rom, "addr[]");
 
 LogicBlock& addressMode = createAddressMode(sim, sim.getBoard(), n);
-addressMode.setPos(850, 15);
+addressMode.setPos(1100, 15);
 sim.connect(param1_rom, "out[]", addressMode, "p0[]");
 sim.connect(param2_rom, "out[]", addressMode, "p1[]");
 sim.connect(param3_rom, "out[]", addressMode, "p2[]");

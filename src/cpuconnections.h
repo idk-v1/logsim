@@ -7,10 +7,12 @@ LogicBlock& instr_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_da
 LogicBlock& param1_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param1_data);
 LogicBlock& param2_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param2_data);
 LogicBlock& param3_rom = createAddrROM(sim, sim.getBoard(), n, n, sizeof(instr_data) / sizeof(*instr_data), param3_data);
-LogicBlock& registers = createAddrMemory(sim, sim.getBoard(), n, n, 16);
+LogicBlock& registers = createAddrMemory(sim, sim.getBoard(), n, n, regcount, true);
+LogicBlock& memory = createAddrMemory(sim, sim.getBoard(), n, n, memcount, false);
 
 LogicBlock& flags = createFlagRegister(sim, sim.getBoard());
 registers.setPos(700, 15);
+memory.setPos(800, 15);
 flags.setPos(550, 15);
 
 LogicBlock& pc = createProgramCounter(sim, sim.getBoard(), n);
@@ -32,12 +34,9 @@ sim.connect(readROM, "out", param1_rom, "read");
 sim.connect(readROM, "out", param2_rom, "read");
 sim.connect(readROM, "out", param3_rom, "read");
 
-LogicBlock& pcdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true, 0);
+LogicBlock& pcdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, 1);
 pcdisplay.setPos(15, 350);
 sim.connect(pc, "data[]", pcdisplay, "in[]");
-LogicBlock& opdisplay = createHexDisplayN(sim, sim.getBoard(), n / 4, false, true, 0);
-opdisplay.setPos(15, 550);
-sim.connect(instr_rom, "out[]", opdisplay, "in[]");
 
 edit.setExpand(true);
 edit.setPos(15, 15);
@@ -68,19 +67,21 @@ sim.connect(addressMode, "addr[]", registers, "addr[]");
 sim.connect(addressMode, "rsigout", registers, "read");
 
 
+int index = 0;
+
 LogicBlock& nop = createInstrNOP(sim, sim.getBoard(), n);
-nop.setPos(500 + 250 * 0, 500);
+nop.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", nop, "num[]");
 sim.connect(romdelay, "out", nop, "sigin");
 sim.connect(nop, "sigout", pc, "inc");
 
 LogicBlock& halt = createInstrHalt(sim, sim.getBoard(), n);
-halt.setPos(500 + 250 * 1, 500);
+halt.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", halt, "num[]");
 sim.connect(romdelay, "out", halt, "sigin");
 
 LogicBlock& jump = createInstrJump(sim, sim.getBoard(), n);
-jump.setPos(500 + 250 * 2, 500);
+jump.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jump, "num[]");
 sim.connect(addressMode, "p0[]", jump, "addr[]");
 sim.connect(addressMode, "sigout", jump, "sigin");
@@ -88,7 +89,7 @@ sim.connect(jump, "addr[]", pc, "data[]");
 sim.connect(jump, "setout", pc, "set");
 
 LogicBlock& jumpifzero = createInstrJumpZero(sim, sim.getBoard(), n);
-jumpifzero.setPos(500 + 250 * 3, 500);
+jumpifzero.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jumpifzero, "num[]");
 sim.connect(addressMode, "p0[]", jumpifzero, "addr[]");
 sim.connect(addressMode, "sigout", jumpifzero, "sigin");
@@ -98,7 +99,7 @@ sim.connect(jumpifzero, "setout", pc, "set");
 sim.connect(jumpifzero, "incout", pc, "inc");
 
 LogicBlock& jumpifless = createInstrJumpLs(sim, sim.getBoard(), n);
-jumpifless.setPos(500 + 250 * 4, 500);
+jumpifless.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jumpifless, "num[]");
 sim.connect(addressMode, "p0[]", jumpifless, "addr[]");
 sim.connect(addressMode, "sigout", jumpifless, "sigin");
@@ -108,7 +109,7 @@ sim.connect(jumpifless, "setout", pc, "set");
 sim.connect(jumpifless, "incout", pc, "inc");
 
 LogicBlock& jumpifgr = createInstrJumpGr(sim, sim.getBoard(), n);
-jumpifgr.setPos(500 + 250 * 5, 500);
+jumpifgr.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jumpifgr, "num[]");
 sim.connect(addressMode, "p0[]", jumpifgr, "addr[]");
 sim.connect(addressMode, "sigout", jumpifgr, "sigin");
@@ -118,7 +119,7 @@ sim.connect(jumpifgr, "setout", pc, "set");
 sim.connect(jumpifgr, "incout", pc, "inc");
 
 LogicBlock& jumpifeq = createInstrJumpEq(sim, sim.getBoard(), n);
-jumpifeq.setPos(500 + 250 * 6, 500);
+jumpifeq.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jumpifeq, "num[]");
 sim.connect(addressMode, "p0[]", jumpifeq, "addr[]");
 sim.connect(addressMode, "sigout", jumpifeq, "sigin");
@@ -128,7 +129,7 @@ sim.connect(jumpifeq, "setout", pc, "set");
 sim.connect(jumpifeq, "incout", pc, "inc");
 
 LogicBlock& jumpifov = createInstrJumpOv(sim, sim.getBoard(), n);
-jumpifov.setPos(500 + 250 * 7, 500);
+jumpifov.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", jumpifov, "num[]");
 sim.connect(addressMode, "p0[]", jumpifov, "addr[]");
 sim.connect(addressMode, "sigout", jumpifov, "sigin");
@@ -138,7 +139,7 @@ sim.connect(jumpifov, "setout", pc, "set");
 sim.connect(jumpifov, "incout", pc, "inc");
 
 LogicBlock& adder = createInstrAdd(sim, sim.getBoard(), n);
-adder.setPos(500 + 250 * 8, 500);
+adder.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", adder, "num[]");
 sim.connect(addressMode, "p0[]", adder, "addra[]");
 sim.connect(addressMode, "p1[]", adder, "addrb[]");
@@ -158,7 +159,7 @@ sim.connect(adder, "over", flags, "odata");
 sim.connect(adder, "sigout", flags, "owrite");
 
 LogicBlock& subber = createInstrSub(sim, sim.getBoard(), n);
-subber.setPos(500 + 250 * 9, 500);
+subber.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", subber, "num[]");
 sim.connect(addressMode, "p0[]", subber, "addra[]");
 sim.connect(addressMode, "p1[]", subber, "addrb[]");
@@ -178,7 +179,7 @@ sim.connect(subber, "over", flags, "odata");
 sim.connect(subber, "sigout", flags, "owrite");
 
 LogicBlock& inc = createInstrInc(sim, sim.getBoard(), n);
-inc.setPos(500 + 250 * 10, 500);
+inc.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", inc, "num[]");
 sim.connect(addressMode, "p0[]", inc, "addri[]");
 sim.connect(addressMode, "p1[]", inc, "addro[]");
@@ -197,7 +198,7 @@ sim.connect(inc, "over", flags, "odata");
 sim.connect(inc, "sigout", flags, "owrite");
 
 LogicBlock& dec = createInstrDec(sim, sim.getBoard(), n);
-dec.setPos(500 + 250 * 11, 500);
+dec.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", dec, "num[]");
 sim.connect(addressMode, "p0[]", dec, "addri[]");
 sim.connect(addressMode, "p1[]", dec, "addro[]");
@@ -216,7 +217,7 @@ sim.connect(dec, "over", flags, "odata");
 sim.connect(dec, "sigout", flags, "owrite");
 
 LogicBlock& multiplier = createInstrMul(sim, sim.getBoard(), n);
-multiplier.setPos(500 + 250 * 12, 500);
+multiplier.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", multiplier, "num[]");
 sim.connect(addressMode, "p0[]", multiplier, "addra[]");
 sim.connect(addressMode, "p1[]", multiplier, "addrb[]");
@@ -234,7 +235,7 @@ sim.connect(multiplier, "zero", flags, "zdata");
 sim.connect(multiplier, "sigout", flags, "zwrite");
 
 LogicBlock& negate = createInstrNegate(sim, sim.getBoard(), n);
-negate.setPos(500 + 250 * 13, 500);
+negate.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", negate, "num[]");
 sim.connect(addressMode, "p0[]", negate, "addri[]");
 sim.connect(addressMode, "p1[]", negate, "addro[]");
@@ -251,7 +252,7 @@ sim.connect(negate, "zero", flags, "zdata");
 sim.connect(negate, "sigout", flags, "zwrite");
 
 LogicBlock& lshift = createInstrLShift(sim, sim.getBoard(), n);
-lshift.setPos(500 + 250 * 14, 500);
+lshift.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", lshift, "num[]");
 sim.connect(addressMode, "p0[]", lshift, "addri[]");
 sim.connect(addressMode, "p1[]", lshift, "addro[]");
@@ -268,7 +269,7 @@ sim.connect(lshift, "zero", flags, "zdata");
 sim.connect(lshift, "sigout", flags, "zwrite");
 
 LogicBlock& rshift = createInstrRShift(sim, sim.getBoard(), n);
-rshift.setPos(500 + 250 * 15, 500);
+rshift.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", rshift, "num[]");
 sim.connect(addressMode, "p0[]", rshift, "addri[]");
 sim.connect(addressMode, "p1[]", rshift, "addro[]");
@@ -285,7 +286,7 @@ sim.connect(rshift, "zero", flags, "zdata");
 sim.connect(rshift, "sigout", flags, "zwrite");
 
 LogicBlock& rshiftsigned = createInstrRShiftSigned(sim, sim.getBoard(), n);
-rshiftsigned.setPos(500 + 250 * 16, 500);
+rshiftsigned.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", rshiftsigned, "num[]");
 sim.connect(addressMode, "p0[]", rshiftsigned, "addri[]");
 sim.connect(addressMode, "p1[]", rshiftsigned, "addro[]");
@@ -302,7 +303,7 @@ sim.connect(rshiftsigned, "zero", flags, "zdata");
 sim.connect(rshiftsigned, "sigout", flags, "zwrite");
 
 LogicBlock& lcycle = createInstrLCycle(sim, sim.getBoard(), n);
-lcycle.setPos(500 + 250 * 16, 500);
+lcycle.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", lcycle, "num[]");
 sim.connect(addressMode, "p0[]", lcycle, "addri[]");
 sim.connect(addressMode, "p1[]", lcycle, "addro[]");
@@ -319,7 +320,7 @@ sim.connect(lcycle, "zero", flags, "zdata");
 sim.connect(lcycle, "sigout", flags, "zwrite");
 
 LogicBlock& rcycle = createInstrRCycle(sim, sim.getBoard(), n);
-rcycle.setPos(500 + 250 * 16, 500);
+rcycle.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", rcycle, "num[]");
 sim.connect(addressMode, "p0[]", rcycle, "addri[]");
 sim.connect(addressMode, "p1[]", rcycle, "addro[]");
@@ -336,7 +337,7 @@ sim.connect(rcycle, "zero", flags, "zdata");
 sim.connect(rcycle, "sigout", flags, "zwrite");
 
 LogicBlock& ixor = createInstrXor(sim, sim.getBoard(), n);
-ixor.setPos(500 + 250 * 17, 500);
+ixor.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", ixor, "num[]");
 sim.connect(addressMode, "p0[]", ixor, "addra[]");
 sim.connect(addressMode, "p1[]", ixor, "addrb[]");
@@ -354,7 +355,7 @@ sim.connect(ixor, "zero", flags, "zdata");
 sim.connect(ixor, "sigout", flags, "zwrite");
 
 LogicBlock& iand = createInstrAnd(sim, sim.getBoard(), n);
-iand.setPos(500 + 250 * 18, 500);
+iand.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", iand, "num[]");
 sim.connect(addressMode, "p0[]", iand, "addra[]");
 sim.connect(addressMode, "p1[]", iand, "addrb[]");
@@ -372,7 +373,7 @@ sim.connect(iand, "zero", flags, "zdata");
 sim.connect(iand, "sigout", flags, "zwrite");
 
 LogicBlock& ior = createInstrOr(sim, sim.getBoard(), n);
-ior.setPos(500 + 250 * 19, 500);
+ior.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", ior, "num[]");
 sim.connect(addressMode, "p0[]", ior, "addra[]");
 sim.connect(addressMode, "p1[]", ior, "addrb[]");
@@ -390,7 +391,7 @@ sim.connect(ior, "zero", flags, "zdata");
 sim.connect(ior, "sigout", flags, "zwrite");
 
 LogicBlock& invert = createInstrInvert(sim, sim.getBoard(), n);
-invert.setPos(500 + 250 * 20, 500);
+invert.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", invert, "num[]");
 sim.connect(addressMode, "p0[]", invert, "addri[]");
 sim.connect(addressMode, "p1[]", invert, "addro[]");
@@ -407,7 +408,7 @@ sim.connect(invert, "zero", flags, "zdata");
 sim.connect(invert, "sigout", flags, "zwrite");
 
 LogicBlock& compare = createInstrCompare(sim, sim.getBoard(), n);
-compare.setPos(500 + 250 * 21, 500);
+compare.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", compare, "num[]");
 sim.connect(addressMode, "p0[]", compare, "addra[]");
 sim.connect(addressMode, "p1[]", compare, "addrb[]");
@@ -425,7 +426,7 @@ sim.connect(compare, "greater", flags, "gdata");
 sim.connect(compare, "sigout", flags, "gwrite");
 
 LogicBlock& compareuns = createInstrCompareUnsigned(sim, sim.getBoard(), n);
-compareuns.setPos(500 + 250 * 22, 500);
+compareuns.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", compareuns, "num[]");
 sim.connect(addressMode, "p0[]", compareuns, "addra[]");
 sim.connect(addressMode, "p1[]", compareuns, "addrb[]");
@@ -442,8 +443,23 @@ sim.connect(compareuns, "sigout", flags, "ewrite");
 sim.connect(compareuns, "greater", flags, "gdata");
 sim.connect(compareuns, "sigout", flags, "gwrite");
 
+LogicBlock& memmove = createInstrMemMove(sim, sim.getBoard(), n);
+memmove.setPos(500 + 250 * index++, 500);
+sim.connect(instr_rom, "out[]", memmove, "num[]");
+sim.connect(addressMode, "p0[]", memmove, "addrsrc[]");
+sim.connect(addressMode, "p1[]", memmove, "addrdst[]");
+sim.connect(addressMode, "sigout", memmove, "sigin");
+sim.connect(memory, "out[]", memmove, "memin[]");
+sim.connect(memory, "rsigout", memmove, "rsigin");
+sim.connect(memory, "wsigout", memmove, "wsigin");
+sim.connect(memmove, "addr[]", memory, "addr[]");
+sim.connect(memmove, "data[]", memory, "data[]");
+sim.connect(memmove, "wsigout", memory, "write");
+sim.connect(memmove, "rsigout", memory, "read");
+sim.connect(memmove, "sigout", pc, "inc");
+
 LogicBlock& move = createInstrMove(sim, sim.getBoard(), n);
-move.setPos(500 + 250 * 23, 500);
+move.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", move, "num[]");
 sim.connect(addressMode, "p0[]", move, "addrsrc[]");
 sim.connect(addressMode, "p1[]", move, "addrdst[]");
@@ -457,8 +473,52 @@ sim.connect(move, "wsigout", registers, "write");
 sim.connect(move, "rsigout", registers, "read");
 sim.connect(move, "sigout", pc, "inc");
 
+LogicBlock& load = createInstrLoad(sim, sim.getBoard(), n);
+load.setPos(500 + 250 * index++, 500);
+sim.connect(instr_rom, "out[]", load, "num[]");
+sim.connect(addressMode, "p0[]", load, "addrsrc[]");
+sim.connect(addressMode, "p1[]", load, "addrdst[]");
+sim.connect(addressMode, "sigout", load, "sigin");
+sim.connect(registers, "out[]", load, "memin[]");
+sim.connect(registers, "rsigout", load, "rsigin");
+sim.connect(registers, "wsigout", load, "wsigin");
+sim.connect(load, "addr[]", registers, "addr[]");
+sim.connect(load, "data[]", registers, "data[]");
+sim.connect(load, "wsigout", registers, "write");
+sim.connect(load, "rsigout", registers, "read");
+sim.connect(memory, "out[]", load, "memin[]");
+sim.connect(memory, "rsigout", load, "rsigin");
+sim.connect(memory, "wsigout", load, "wsigin");
+sim.connect(load, "addr[]", memory, "addr[]");
+sim.connect(load, "data[]", memory, "data[]");
+sim.connect(load, "wsigoutm", memory, "write");
+sim.connect(load, "rsigoutm", memory, "read");
+sim.connect(load, "sigout", pc, "inc");
+
+LogicBlock& store = createInstrStore(sim, sim.getBoard(), n);
+store.setPos(500 + 250 * index++, 500);
+sim.connect(instr_rom, "out[]", store, "num[]");
+sim.connect(addressMode, "p0[]", store, "addrsrc[]");
+sim.connect(addressMode, "p1[]", store, "addrdst[]");
+sim.connect(addressMode, "sigout", store, "sigin");
+sim.connect(memory, "out[]", store, "memin[]");
+sim.connect(memory, "rsigout", store, "rsigin");
+sim.connect(memory, "wsigout", store, "wsigin");
+sim.connect(store, "addr[]", memory, "addr[]");
+sim.connect(store, "data[]", memory, "data[]");
+sim.connect(store, "wsigoutm", memory, "write");
+sim.connect(store, "rsigoutm", memory, "read");
+sim.connect(registers, "out[]", store, "memin[]");
+sim.connect(registers, "rsigout", store, "rsigin");
+sim.connect(registers, "wsigout", store, "wsigin");
+sim.connect(store, "addr[]", registers, "addr[]");
+sim.connect(store, "data[]", registers, "data[]");
+sim.connect(store, "wsigout", registers, "write");
+sim.connect(store, "rsigout", registers, "read");
+sim.connect(store, "sigout", pc, "inc");
+
 LogicBlock& loadimm = createInstrLoadImm(sim, sim.getBoard(), n);
-loadimm.setPos(500 + 250 * 24, 500);
+loadimm.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", loadimm, "num[]");
 sim.connect(addressMode, "p0[]", loadimm, "addr[]");
 sim.connect(addressMode, "p1[]", loadimm, "data[]");
@@ -470,7 +530,7 @@ sim.connect(registers, "wsigout", loadimm, "wsigin");
 sim.connect(loadimm, "sigout", pc, "inc");
 
 LogicBlock& clearFlags = createInstrClearFlags(sim, sim.getBoard(), n);
-clearFlags.setPos(500 + 250 * 25, 500);
+clearFlags.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", clearFlags, "num[]");
 sim.connect(romdelay, "out", clearFlags, "sigin");
 sim.connect(loadimm, "sigout", pc, "inc");
@@ -481,7 +541,7 @@ sim.connect(clearFlags, "sigout", flags, "zwrite");
 sim.connect(clearFlags, "sigout", flags, "owrite");
 
 LogicBlock& highbit = createInstrGetHighBit(sim, sim.getBoard(), n);
-highbit.setPos(500 + 250 * 26, 500);
+highbit.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", highbit, "num[]");
 sim.connect(addressMode, "p0[]", highbit, "addri[]");
 sim.connect(addressMode, "p1[]", highbit, "addro[]");
@@ -496,7 +556,7 @@ sim.connect(highbit, "rsigout", registers, "read");
 sim.connect(highbit, "sigout", pc, "inc");
 
 LogicBlock& lowbit = createInstrGetLowBit(sim, sim.getBoard(), n);
-lowbit.setPos(500 + 250 * 27, 500);
+lowbit.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", lowbit, "num[]");
 sim.connect(addressMode, "p0[]", lowbit, "addri[]");
 sim.connect(addressMode, "p1[]", lowbit, "addro[]");
@@ -511,7 +571,7 @@ sim.connect(lowbit, "rsigout", registers, "read");
 sim.connect(lowbit, "sigout", pc, "inc");
 
 LogicBlock& iszero = createInstrIsZero(sim, sim.getBoard(), n);
-iszero.setPos(500 + 250 * 28, 500);
+iszero.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", iszero, "num[]");
 sim.connect(addressMode, "p0[]", iszero, "addr[]");
 sim.connect(registers, "out[]", iszero, "memin[]");
@@ -525,7 +585,7 @@ sim.connect(iszero, "zero", flags, "zdata");
 sim.connect(iszero, "sigout", flags, "zwrite");
 
 LogicBlock& setAddrMode = createInstrSetAddrMode(sim, sim.getBoard(), n);
-setAddrMode.setPos(500 + 250 * 29, 500);
+setAddrMode.setPos(500 + 250 * index++, 500);
 sim.connect(instr_rom, "out[]", setAddrMode, "num[]");
 sim.connect(param1_rom, "out[]", setAddrMode, "flags[]");
 sim.connect(romdelay, "out", setAddrMode, "sigin");

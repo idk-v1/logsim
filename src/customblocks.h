@@ -1350,9 +1350,9 @@ static LogicBlock& createNPulse(LogicSim& sim, LogicBlock& parent, int n)
 
 
 // in: in[] (n digits, n*4 input bits)
-static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int n, bool vertical, bool reverse, int wrapAt)
+static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int cols, int rows)
 {
-	LogicBlock& display = parent.add(LogicBlock(arrayToStr("in", n * 4), "", std::to_string(n) + "hexDisplay"));
+	LogicBlock& display = parent.add(LogicBlock(arrayToStr("in", rows * cols * 4), "", std::to_string(cols) + "x" + std::to_string(rows) + "hexDisplay"));
 	display.setExpand(true);
 
 	int connections[16] =
@@ -1390,69 +1390,44 @@ static LogicBlock& createHexDisplayN(LogicSim& sim, LogicBlock& parent, int n, b
 	};
 	int ledcount[13] = { 1, 3, 1, 3, 3, 1, 3, 1, 3, 3, 1, 3, 1 };
 
-	for (int d = 0; d < n; ++d)
+	for (int dr = 0; dr < rows; ++dr)
 	{
-		std::vector<LogicBlock*> leds[13];
-		LogicBlock* equals[16];
-		for (int i = 0; i < 16; ++i)
+		for (int dc = 0; dc < cols; ++dc)
 		{
-			LogicBlock& temp = createNBitIsEqualConst(sim, display, 4, i);
-			equals[i] = &temp;
-			for (int ii = 0; ii < 4; ++ii)
+			std::vector<LogicBlock*> leds[13];
+			LogicBlock* equals[16];
+			for (int i = 0; i < 16; ++i)
 			{
-				sim.connect(display, arrayToStr("in", d * 4 + ii),
-					*equals[i], arrayToStr("in", ii), inin);
-			}
-		}
-		int hoff = (vertical ? 0 : 120 * (reverse ? (n - 1 - d) : d)) + 150;
-		int voff = (!vertical ? 0 : 200 * (reverse ? (n - 1 - d) : d)) + 15;
-		if (wrapAt)
-		{
-			if (d)
-			{
-				int wrap = d / wrapAt;
-				if (vertical)
+				LogicBlock& temp = createNBitIsEqualConst(sim, display, 4, i);
+				equals[i] = &temp;
+				for (int ii = 0; ii < 4; ++ii)
 				{
-					hoff += 120 * wrap;
-					voff += 200 * wrapAt * (reverse ? 1 : -1) * wrap;
-				}
-				else
-				{
-					hoff += 120 * wrapAt * (reverse ? 1 : -1) * wrap;
-					voff += 200 * wrap;
+					sim.connect(display, arrayToStr("in", (dr * cols + dc) * 4 + ii),
+						*equals[i], arrayToStr("in", ii), inin);
 				}
 			}
-			if (reverse)
+			int dcc = (dc & ~1) + (~dc & 1);
+			int posx = 150 + dcc * 120;
+			int posy = 15 + dr * 200;
+			int posindex = 0;
+			for (int i = 0; i < 13; ++i)
 			{
-				if (vertical)
+				std::vector<LogicBlock*> segs;
+				leds[i] = segs;
+				for (int ii = 0; ii < ledcount[i]; ++ii)
 				{
-					voff = 200 * n + 15 - voff;
+					LogicBlock& temp = display.add(LogicBlockLED);
+					temp.setPos(posx + ledpos[posindex] * 20, posy + ledpos[posindex + 1] * 20);
+					leds[i].push_back(&temp);
+					posindex += 2;
 				}
-				else
-				{
-					hoff = 120 * n + 150 - hoff;
-				}
-			}
-		}
-		int posindex = 0;
-		for (int i = 0; i < 13; ++i)
-		{
-			std::vector<LogicBlock*> segs;
-			leds[i] = segs;
-			for (int ii = 0; ii < ledcount[i]; ++ii)
-			{
-				LogicBlock& temp = display.add(LogicBlockLED);
-				temp.setPos(hoff + 20 * ledpos[posindex + 0],
-					voff + 20 * ledpos[posindex + 1]);
-				posindex += 2;
-				leds[i].push_back(&temp);
-			}
 
-			for (int ii = 0; ii < 16; ++ii)
-			{
-				if (connections[ii] & (1 << i))
-					for (int iii = 0; iii < leds[i].size(); ++iii)
-						sim.connect(*equals[ii], "out", *leds[i][iii], "in");
+				for (int ii = 0; ii < 16; ++ii)
+				{
+					if (connections[ii] & (1 << i))
+						for (int iii = 0; iii < leds[i].size(); ++iii)
+							sim.connect(*equals[ii], "out", *leds[i][iii], "in");
+				}
 			}
 		}
 	}
@@ -1554,15 +1529,20 @@ static LogicBlock& createNBitMemory(LogicSim& sim, LogicBlock& parent, int n)
 // 4 cycles read
 // in: data[], addr[], write, read
 // out: out[], wsigout, rsigout
-static LogicBlock& createAddrMemory(LogicSim& sim, LogicBlock& parent, int addrBits, int bitsPerByte, int n)
+static LogicBlock& createAddrMemory(LogicSim& sim, LogicBlock& parent, int addrBits, int bitsPerByte, int n, bool hasdisplay)
 {
 	LogicBlock& addr = parent.add(LogicBlock(
 		arrayToStr("data", bitsPerByte) + "|" + arrayToStr("addr", addrBits) + 
 		"|write|read", arrayToStr("out", bitsPerByte) + "|wsigout|rsigout", 
 		std::to_string(addrBits) + "bitAddrMem"));
 
-	LogicBlock& display = createHexDisplayN(sim, addr, n * (bitsPerByte / 4), false, false, 8);
-	display.setPos(400, 15);
+	LogicBlock* display = NULL;
+	if (hasdisplay)
+	{
+		LogicBlock& displaytemp = createHexDisplayN(sim, addr, 8, (bitsPerByte * n / 8 / 4));
+		display = &displaytemp;
+		display->setPos(400, 15);
+	}
 
 	int memindex = 0;
 	for (int i = 0; i < n; ++i)
@@ -1607,12 +1587,15 @@ static LogicBlock& createAddrMemory(LogicSim& sim, LogicBlock& parent, int addrB
 		sim.connect(mem, "wsigout", addr, "wsigout", outout);
 		sim.connect(mem, "rsigout", addr, "rsigout", outout);
 
-		for (auto it = mem.getBlocks().begin(); it != mem.getBlocks().end(); ++it)
+		if (hasdisplay)
 		{
-			if (it->getLabel() == "memoryCell")
+			for (auto it = mem.getBlocks().begin(); it != mem.getBlocks().end(); ++it)
 			{
-				sim.connect(*it, "out", display, arrayToStr("in", memindex));
-				++memindex;
+				if (it->getLabel() == "memoryCell")
+				{
+					sim.connect(*it, "out", *display, arrayToStr("in", memindex));
+					++memindex;
+				}
 			}
 		}
 	}
@@ -4029,15 +4012,15 @@ static LogicBlock& createInstrCompareUnsigned(LogicSim& sim, LogicBlock& parent,
 
 // in: param1->addrsrc[], param2->addrdst[], instr->num[], memin[], wsigin, rsigin, sigin
 // out: addr[], data[], wsigout, rsigout, sigout
-static LogicBlock& createInstrMove(LogicSim& sim, LogicBlock& parent, int n)
+static LogicBlock& createInstrMemMove(LogicSim& sim, LogicBlock& parent, int n)
 {
 	// read from addr param1 into buffer, write buffer into addr param2
 	LogicBlock& move = parent.add(LogicBlock(
 		arrayToStr("num", n) + "|" + arrayToStr("addrsrc", n) + "|" + arrayToStr("addrdst", n) + "|" + arrayToStr("memin", n) + "|wsigin|rsigin|sigin",
-		arrayToStr("addr", n) + "|" + arrayToStr("data", n) + "|wsigout|rsigout|sigout", "move"));
+		arrayToStr("addr", n) + "|" + arrayToStr("data", n) + "|wsigout|rsigout|sigout", "memmove"));
 
-	LogicBlock& moveGateA = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1A);
-	LogicBlock& moveGateB = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1A);
+	LogicBlock& moveGateA = createNBitIsEqualConstDataSigGate(sim, move, n, 0x19);
+	LogicBlock& moveGateB = createNBitIsEqualConstDataSigGate(sim, move, n, 0x19);
 
 	LogicBlock& gateSrc = createNBitGate(sim, move, n);
 	LogicBlock& gateDst = createNBitGate(sim, move, n);
@@ -4054,8 +4037,8 @@ static LogicBlock& createInstrMove(LogicSim& sim, LogicBlock& parent, int n)
 
 	sim.connect(move, "num[]", moveGateA, "num[]", inin);
 	sim.connect(move, "num[]", moveGateB, "num[]", inin);
-	sim.connect(move, "addrsrc[]", moveGateA, "data[]", inin);
-	sim.connect(move, "addrdst[]", moveGateB, "data[]", inin);
+	sim.connect(move, "addrdst[]", moveGateA, "data[]", inin);
+	sim.connect(move, "addrsrc[]", moveGateB, "data[]", inin);
 	sim.connect(move, "sigin", moveGateA, "sigin", inin);
 
 	// read
@@ -4091,6 +4074,204 @@ static LogicBlock& createInstrMove(LogicSim& sim, LogicBlock& parent, int n)
 
 	return move;
 }
+
+// in: param1->addrsrc[], param2->addrdst[], instr->num[], memin[], wsigin, rsigin, sigin
+// out: addr[], data[], wsigout, rsigout, sigout
+static LogicBlock& createInstrMove(LogicSim& sim, LogicBlock& parent, int n)
+{
+	// read from addr param1 into buffer, write buffer into addr param2
+	LogicBlock& move = parent.add(LogicBlock(
+		arrayToStr("num", n) + "|" + arrayToStr("addrsrc", n) + "|" + arrayToStr("addrdst", n) + "|" + arrayToStr("memin", n) + "|wsigin|rsigin|sigin",
+		arrayToStr("addr", n) + "|" + arrayToStr("data", n) + "|wsigout|rsigout|sigout", "move"));
+
+	LogicBlock& moveGateA = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1A);
+	LogicBlock& moveGateB = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1A);
+
+	LogicBlock& gateSrc = createNBitGate(sim, move, n);
+	LogicBlock& gateDst = createNBitGate(sim, move, n);
+	LogicBlock& gateData = createNBitGate(sim, move, n);
+
+	// to guard against other instructions messing with memory
+	LogicBlock& flipflop = createFlipFlop(sim, move);
+	LogicBlock& writesig = move.add(LogicBlockAnd);
+	LogicBlock& dataBuf = createNDelayBuf(sim, move, 1, n);
+	LogicBlock& addrBuf = createNDelayBuf(sim, move, 1, n);
+
+	LogicBlock& retflipflop = createFlipFlop(sim, move);
+	LogicBlock& retflipand = move.add(LogicBlockAnd);
+
+	sim.connect(move, "num[]", moveGateA, "num[]", inin);
+	sim.connect(move, "num[]", moveGateB, "num[]", inin);
+	sim.connect(move, "addrdst[]", moveGateA, "data[]", inin);
+	sim.connect(move, "addrsrc[]", moveGateB, "data[]", inin);
+	sim.connect(move, "sigin", moveGateA, "sigin", inin);
+
+	// read
+	sim.connect(moveGateA, "data[]", gateSrc, "in[]");
+	sim.connect(moveGateA, "sigout", gateSrc, "write");
+	sim.connect(gateSrc, "sigout", move, "rsigout", outout);
+	sim.connect(gateSrc, "out[]", move, "addr[]", outout);
+	sim.connect(moveGateA, "sigout", flipflop, "set");
+
+	// recieve
+	sim.connect(flipflop, "out", writesig, "a");
+	sim.connect(move, "rsigin", writesig, "b", inin);
+	sim.connect(writesig, "out", flipflop, "reset");
+
+	sim.connect(writesig, "out", gateData, "write");
+	sim.connect(move, "memin[]", dataBuf, "in[]", inin);
+	sim.connect(dataBuf, "out[]", gateData, "in[]");
+	sim.connect(gateData, "out[]", move, "data[]", outout);
+
+	// write
+	sim.connect(writesig, "out", gateDst, "write");
+	sim.connect(moveGateB, "data[]", addrBuf, "in[]");
+	sim.connect(addrBuf, "out[]", gateDst, "in[]");
+	sim.connect(gateDst, "out[]", move, "addr[]", outout);
+	sim.connect(gateDst, "sigout", move, "wsigout", outout);
+
+	// return
+	sim.connect(writesig, "out", retflipflop, "set");
+	sim.connect(retflipflop, "out", retflipand, "a");
+	sim.connect(retflipand, "out", retflipflop, "reset");
+	sim.connect(retflipand, "out", move, "sigout", outout);
+	sim.connect(move, "wsigin", retflipand, "b", inin);
+
+	return move;
+}
+
+
+// in: param1->addrsrc[], param2->addrdst[], instr->num[], memin[], wsigin, rsigin, sigin
+// out: addr[], data[], wsigout, rsigout, sigout
+static LogicBlock& createInstrLoad(LogicSim& sim, LogicBlock& parent, int n)
+{
+	// read from addr param1 into buffer, write buffer into addr param2
+	LogicBlock& move = parent.add(LogicBlock(
+		arrayToStr("num", n) + "|" + arrayToStr("addrsrc", n) + "|" + arrayToStr("addrdst", n) + "|" + arrayToStr("memin", n) + "|wsigin|rsigin|sigin",
+		arrayToStr("addr", n) + "|" + arrayToStr("data", n) + "|wsigout|rsigout|wsigoutm|rsigoutm|sigout", "load"));
+
+	LogicBlock& moveGateA = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1B);
+	LogicBlock& moveGateB = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1B);
+
+	LogicBlock& gateSrc = createNBitGate(sim, move, n);
+	LogicBlock& gateDst = createNBitGate(sim, move, n);
+	LogicBlock& gateData = createNBitGate(sim, move, n);
+
+	// to guard against other instructions messing with memory
+	LogicBlock& flipflop = createFlipFlop(sim, move);
+	LogicBlock& writesig = move.add(LogicBlockAnd);
+	LogicBlock& dataBuf = createNDelayBuf(sim, move, 1, n);
+	LogicBlock& addrBuf = createNDelayBuf(sim, move, 1, n);
+
+	LogicBlock& retflipflop = createFlipFlop(sim, move);
+	LogicBlock& retflipand = move.add(LogicBlockAnd);
+
+	sim.connect(move, "num[]", moveGateA, "num[]", inin);
+	sim.connect(move, "num[]", moveGateB, "num[]", inin);
+	sim.connect(move, "addrdst[]", moveGateA, "data[]", inin);
+	sim.connect(move, "addrsrc[]", moveGateB, "data[]", inin);
+	sim.connect(move, "sigin", moveGateA, "sigin", inin);
+
+	// read
+	sim.connect(moveGateA, "data[]", gateSrc, "in[]");
+	sim.connect(moveGateA, "sigout", gateSrc, "write");
+	sim.connect(gateSrc, "sigout", move, "rsigoutm", outout);
+	sim.connect(gateSrc, "out[]", move, "addr[]", outout);
+	sim.connect(moveGateA, "sigout", flipflop, "set");
+
+	// recieve
+	sim.connect(flipflop, "out", writesig, "a");
+	sim.connect(move, "rsigin", writesig, "b", inin);
+	sim.connect(writesig, "out", flipflop, "reset");
+
+	sim.connect(writesig, "out", gateData, "write");
+	sim.connect(move, "memin[]", dataBuf, "in[]", inin);
+	sim.connect(dataBuf, "out[]", gateData, "in[]");
+	sim.connect(gateData, "out[]", move, "data[]", outout);
+
+	// write
+	sim.connect(writesig, "out", gateDst, "write");
+	sim.connect(moveGateB, "data[]", addrBuf, "in[]");
+	sim.connect(addrBuf, "out[]", gateDst, "in[]");
+	sim.connect(gateDst, "out[]", move, "addr[]", outout);
+	sim.connect(gateDst, "sigout", move, "wsigout", outout);
+
+	// return
+	sim.connect(writesig, "out", retflipflop, "set");
+	sim.connect(retflipflop, "out", retflipand, "a");
+	sim.connect(retflipand, "out", retflipflop, "reset");
+	sim.connect(retflipand, "out", move, "sigout", outout);
+	sim.connect(move, "wsigin", retflipand, "b", inin);
+
+	return move;
+}
+
+
+// in: param1->addrsrc[], param2->addrdst[], instr->num[], memin[], wsigin, rsigin, sigin
+// out: addr[], data[], wsigout, rsigout, sigout
+static LogicBlock& createInstrStore(LogicSim& sim, LogicBlock& parent, int n)
+{
+	// read from addr param1 into buffer, write buffer into addr param2
+	LogicBlock& move = parent.add(LogicBlock(
+		arrayToStr("num", n) + "|" + arrayToStr("addrsrc", n) + "|" + arrayToStr("addrdst", n) + "|" + arrayToStr("memin", n) + "|wsigin|rsigin|sigin",
+		arrayToStr("addr", n) + "|" + arrayToStr("data", n) + "|wsigout|rsigout|wsigoutm|rsigoutm|sigout", "store"));
+
+	LogicBlock& moveGateA = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1C);
+	LogicBlock& moveGateB = createNBitIsEqualConstDataSigGate(sim, move, n, 0x1C);
+
+	LogicBlock& gateSrc = createNBitGate(sim, move, n);
+	LogicBlock& gateDst = createNBitGate(sim, move, n);
+	LogicBlock& gateData = createNBitGate(sim, move, n);
+
+	// to guard against other instructions messing with memory
+	LogicBlock& flipflop = createFlipFlop(sim, move);
+	LogicBlock& writesig = move.add(LogicBlockAnd);
+	LogicBlock& dataBuf = createNDelayBuf(sim, move, 1, n);
+	LogicBlock& addrBuf = createNDelayBuf(sim, move, 1, n);
+
+	LogicBlock& retflipflop = createFlipFlop(sim, move);
+	LogicBlock& retflipand = move.add(LogicBlockAnd);
+
+	sim.connect(move, "num[]", moveGateA, "num[]", inin);
+	sim.connect(move, "num[]", moveGateB, "num[]", inin);
+	sim.connect(move, "addrdst[]", moveGateA, "data[]", inin);
+	sim.connect(move, "addrsrc[]", moveGateB, "data[]", inin);
+	sim.connect(move, "sigin", moveGateA, "sigin", inin);
+
+	// read
+	sim.connect(moveGateA, "data[]", gateSrc, "in[]");
+	sim.connect(moveGateA, "sigout", gateSrc, "write");
+	sim.connect(gateSrc, "sigout", move, "rsigout", outout);
+	sim.connect(gateSrc, "out[]", move, "addr[]", outout);
+	sim.connect(moveGateA, "sigout", flipflop, "set");
+
+	// recieve
+	sim.connect(flipflop, "out", writesig, "a");
+	sim.connect(move, "rsigin", writesig, "b", inin);
+	sim.connect(writesig, "out", flipflop, "reset");
+
+	sim.connect(writesig, "out", gateData, "write");
+	sim.connect(move, "memin[]", dataBuf, "in[]", inin);
+	sim.connect(dataBuf, "out[]", gateData, "in[]");
+	sim.connect(gateData, "out[]", move, "data[]", outout);
+
+	// write
+	sim.connect(writesig, "out", gateDst, "write");
+	sim.connect(moveGateB, "data[]", addrBuf, "in[]");
+	sim.connect(addrBuf, "out[]", gateDst, "in[]");
+	sim.connect(gateDst, "out[]", move, "addr[]", outout);
+	sim.connect(gateDst, "sigout", move, "wsigoutm", outout);
+
+	// return
+	sim.connect(writesig, "out", retflipflop, "set");
+	sim.connect(retflipflop, "out", retflipand, "a");
+	sim.connect(retflipand, "out", retflipflop, "reset");
+	sim.connect(retflipand, "out", move, "sigout", outout);
+	sim.connect(move, "wsigin", retflipand, "b", inin);
+
+	return move;
+}
+
 
 // in: param1->addr[], param2->data[], instr->num[], wsigin, sigin
 // out: addr[], data[], wsigout, sigout

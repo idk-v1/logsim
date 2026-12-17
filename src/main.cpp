@@ -12,6 +12,8 @@ int main()
 
 	LogicSim sim;
 	int n = 8;
+	int regcount = 16;
+	int memcount = 128;
 
 #include "cpuconnections.h"
 

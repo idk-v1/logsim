@@ -112,6 +112,7 @@ int main()
 				width = event.window.data1;
 				height = event.window.data2;
 				surface = SDL_GetWindowSurface(window);
+				sim.setNeedsRedraw();
 				break;
 			}
 		}

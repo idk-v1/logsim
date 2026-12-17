@@ -60,13 +60,21 @@ void LogicBlock::tick()
 	case BuiltInBlocks::Not: // not
 		output[0].data = ~input[0].data & 1; break;
 	case BuiltInBlocks::Delay: // delay
+		output[0].data = input[0].data; break;
 	case BuiltInBlocks::LED: // led
+		changed = (input[0].lastdata != input[0].data);
+		input[0].lastdata = input[0].data;
 		output[0].data = input[0].data; break;
 	case BuiltInBlocks::On: // on
 	case BuiltInBlocks::Off: // off
+		break;
 	case BuiltInBlocks::Toggle: // toggle
+		changed = (output[0].lastdata != output[0].data);
+		output[0].lastdata = output[0].data;
 		break;
 	case BuiltInBlocks::Button: // button
+		changed = (output[0].lastdata != output[0].data);
+		output[0].lastdata = output[0].data;
 		output[0].data = 0; break;
 
 	default:
@@ -260,7 +268,7 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 			b.draw(surface, held);
 }
 
-void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held)
+void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held, bool redraw)
 {
 	if (bx >= surface->w || by >= surface->h || bx + w < 0 || by + h < 0)
 		return;
@@ -269,6 +277,7 @@ void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held)
 	Uint32 off = rgb(63, 63, 0);
 	Uint32 bgColorOn = rgb(63, 63, 63);
 	Uint32 bgColorBright = rgb(127, 127, 127);
+	Uint32 bgColorDark = rgb(23, 23, 23);
 	Uint32 bgColorOff = rgb(31, 31, 31);
 	Uint32 titlebarColor = rgb(15, 15, 15);
 	Uint32 inputsColor = rgb(63, 15, 15);
@@ -280,13 +289,16 @@ void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held)
 
 	if (label == BuiltInBlocks::LED)
 	{
-		drawRect(surface, bx, by, w, h, input[0].data ? bgColorBright : bgColorOff);
-		drawRectOut(surface, bx - 1, by - 1, w + 2, h + 2, 1,
-			held == this ? outlineHeldColor : outlineColor);
+		if (redraw || changed)
+		{
+			drawRect(surface, bx, by, w, h, input[0].data ? bgColorBright : bgColorDark);
+			if (held == this)
+				drawRectOut(surface, bx, by, w, h, 1, outlineHeldColor);
+		}
 	}
 	else if (label == BuiltInBlocks::Button || label == BuiltInBlocks::Toggle)
 	{
-		drawRect(surface, bx, by, w, h, output[0].data ? bgColorBright : bgColorOff);
+		drawRect(surface, bx, by, w, h, output[0].data ? bgColorBright : bgColorDark);
 		drawRect(surface, bx, by, w, fonth, titlebarColor); // titlebar
 		drawRect(surface, bx, by + fonth, fontw, h - fonth, inputsColor); // inputs
 		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, outputsColor); // outputs
@@ -311,7 +323,7 @@ void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held)
 	else
 		if (expand)
 			for (auto& b : blocks)
-				b.drawSpecial(surface, held);
+				b.drawSpecial(surface, held, redraw);
 }
 
 XYCoord LogicBlock::getConnectionPos(int index, bool isInput)

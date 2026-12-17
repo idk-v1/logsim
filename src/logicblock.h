@@ -57,7 +57,7 @@ struct XYCoord
 
 struct WriteData
 {
-	uint8_t data : 1, written : 1;
+	uint8_t data : 1, written : 1, lastdata : 1;
 };
 
 struct LogicBlock
@@ -78,7 +78,7 @@ struct LogicBlock
 	void recalc(int px, int py, bool expanded);
 
 	void draw(SDL_Surface* surface, LogicBlock* held);
-	void drawSpecial(SDL_Surface* surface, LogicBlock* held);
+	void drawSpecial(SDL_Surface* surface, LogicBlock* held, bool redraw);
 
 	XYCoord getConnectionPos(int index, bool isInput);
 
@@ -128,6 +128,7 @@ private:
 	int w = 0, h = 0, bx = 0, by = 0;
 	bool expand = false, hidden = false;
 	bool excludeReset = false;
+	bool changed = false;
 };
 
 // in: a, b

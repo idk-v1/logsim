@@ -258,6 +258,8 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 	static int lastx = 0;
 	static int lasty = 0;
 
+	bool neededRedraw = needsRedraw;
+
 	if (rendered == NULL)
 		rendered = SDL_CreateSurface(surface->w, surface->h, surface->format);
 	else if (rendered->w != surface->w || rendered->h != surface->h)
@@ -313,6 +315,8 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 		clearScreen(surface, rgb(0, 0, 0));
 		board.draw(surface, held);
 
+		board.drawSpecial(surface, held, true);
+
 		if (visibleWires)
 		{
 			if (paused)
@@ -337,7 +341,8 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 		}
 	}
 
-	board.drawSpecial(surface, held);
+	if (rendered)
+		board.drawSpecial(rendered, held, neededRedraw);
 
 	if (visibleWires)
 	{
@@ -364,6 +369,11 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 
 	lastx = scrollx;
 	lasty = scrolly;
+}
+
+void LogicSim::setNeedsRedraw()
+{
+	needsRedraw = true;
 }
 
 void LogicSim::setZoom(int scale, int screenw, int screenh, int mousex, int mousey)

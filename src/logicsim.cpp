@@ -470,3 +470,8 @@ size_t LogicSim::getWireCount()
 {
 	return wireCount;
 }
+
+size_t LogicSim::getVisWireCount()
+{
+	return visWires.size();
+}

@@ -166,6 +166,7 @@ int main()
 
 			drawTextFA(surface, 0, surface->h - 1, -1, 5, 1, rgb(255, 255, 255), "Blocks: %llu", LogicBlock::blockCount);
 			drawTextFA(surface, 0, surface->h - 1, -1, 7, 1, rgb(255, 255, 255), "Wires: %llu", sim.getWireCount());
+			drawTextFA(surface, 0, surface->h - 1, -1, 9, 1, rgb(255, 255, 255), "Vis Wires: %llu", sim.getVisWireCount());
 
 			drawTextFA(surface, 0, surface->h - 1, -1, 3, 1, rgb(255, 255, 255), "Ticks: %llu", ticks);
 			if (pause)

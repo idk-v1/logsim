@@ -42,6 +42,7 @@ struct LogicSim
 	void setWireVisability(bool state);
 
 	size_t getWireCount();
+	size_t getVisWireCount();
 
 
 private:

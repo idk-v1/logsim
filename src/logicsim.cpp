@@ -281,6 +281,8 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 				needsRedraw = false;
 				board.draw(rendered, held);
 
+				board.drawSpecial(rendered, held, true);
+
 				if (visibleWires)
 				{
 					if (paused)

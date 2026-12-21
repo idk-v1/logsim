@@ -194,8 +194,6 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 				needsRedraw = false;
 				board.draw(rendered, held);
 
-				board.drawSpecial(rendered, held, true);
-
 				if (visibleWires)
 				{
 					if (paused)
@@ -218,7 +216,10 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 							c->draw(rendered, -1);
 					}
 				}
-
+				else
+				{
+					board.drawSpecial(rendered, held, true);
+				}
 			}
 			memcpy(surface->pixels, rendered->pixels,
 				surface->w * surface->h * sizeof(Uint32));
@@ -229,8 +230,6 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 		// LEDS and buttons need special redraw to show glow
 		clearScreen(surface, rgb(0, 0, 0));
 		board.draw(surface, held);
-
-		board.drawSpecial(surface, held, true);
 
 		if (visibleWires)
 		{
@@ -254,10 +253,11 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 					c->draw(surface, -1);
 			}
 		}
+		else
+		{
+			board.drawSpecial(surface, held, true);
+		}
 	}
-
-	if (rendered)
-		board.drawSpecial(rendered, held, neededRedraw);
 
 	if (visibleWires)
 	{
@@ -280,6 +280,12 @@ void LogicSim::draw(SDL_Surface* surface, bool paused)
 			for (auto& c : visWires)
 				c->draw(surface, 1);
 		}
+
+		board.drawSpecial(surface, held, true);
+	}
+	else
+	{
+		board.drawSpecial(surface, held, neededRedraw);
 	}
 
 	lastx = scrollx;

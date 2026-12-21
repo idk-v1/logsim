@@ -26,6 +26,9 @@ struct Connector
 	int aIndex = 0, bIndex = 0;
 	bool aIn = false, bIn = false;
 	bool hidden = false;
+
+	static Uint32 wireOnColor;
+	static Uint32 wireOffColor;
 };
 
 #define inout true, false

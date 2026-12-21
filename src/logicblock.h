@@ -116,6 +116,17 @@ struct LogicBlock
 	static size_t blockCount;
 	static int fontw, fonth, fontsize, posMul;
 
+	static Uint32 blockBgColor;
+	static Uint32 blockBgOnColor;
+	static Uint32 blockBgOffColor;
+	static Uint32 blockTitleColor;
+	static Uint32 blockInputsColor;
+	static Uint32 blockOutputsColor;
+	static Uint32 blockButtonColor;
+	static Uint32 blockTextColor;
+	static Uint32 blockOutlineColor;
+	static Uint32 blockOutlineHeldColor;
+
 private:
 	std::list<LogicBlock> blocks;
 

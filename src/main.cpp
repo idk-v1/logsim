@@ -15,6 +15,22 @@ int main()
 	int regcount = 16;
 	int memcount = 128;
 
+	Connector::wireOnColor = rgb(255, 255, 0);
+	Connector::wireOffColor = rgb(63, 63, 0);
+
+	LogicBlock::blockBgColor = rgb(31, 31, 31);
+	LogicBlock::blockBgOnColor = rgb(127, 127, 127);
+	LogicBlock::blockBgOffColor = rgb(23, 23, 23);
+	LogicBlock::blockTitleColor = rgb(15, 15, 15);
+	LogicBlock::blockInputsColor = rgb(63, 15, 15);
+	LogicBlock::blockOutputsColor = rgb(15, 15, 63);
+	LogicBlock::blockButtonColor = rgb(95, 95, 95);
+	LogicBlock::blockTextColor = rgb(255, 255, 255);
+	LogicBlock::blockOutlineColor = rgb(127, 127, 127);
+	LogicBlock::blockOutlineHeldColor = rgb(127, 255, 31);
+
+
+
 #include "cpuconnections.h"
 
 	sim.recalc();

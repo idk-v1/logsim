@@ -8,6 +8,17 @@ int LogicBlock::fonth = 0;
 int LogicBlock::fontsize = 0;
 int LogicBlock::posMul = 1;
 
+Uint32 LogicBlock::blockBgColor = 0;
+Uint32 LogicBlock::blockBgOnColor = 0;
+Uint32 LogicBlock::blockBgOffColor = 0;
+Uint32 LogicBlock::blockTitleColor = 0;
+Uint32 LogicBlock::blockInputsColor = 0;
+Uint32 LogicBlock::blockOutputsColor = 0;
+Uint32 LogicBlock::blockButtonColor = 0;
+Uint32 LogicBlock::blockTextColor = 0;
+Uint32 LogicBlock::blockOutlineColor = 0;
+Uint32 LogicBlock::blockOutlineHeldColor = 0;
+
 size_t LogicBlock::blockCount = 0;
 
 std::vector<LogicTemplate> LogicBlock::templs;
@@ -260,53 +271,40 @@ void LogicBlock::draw(SDL_Surface* surface, LogicBlock* held)
 	if (bx >= surface->w || by >= surface->h || bx + w < 0 || by + h < 0)
 		return;
 
-	Uint32 on = rgb(255, 255, 0);
-	Uint32 off = rgb(63, 63, 0);
-	Uint32 bgColorOn = rgb(63, 63, 63);
-	Uint32 bgColorBright = rgb(127, 127, 127);
-	Uint32 bgColorOff = rgb(31, 31, 31);
-	Uint32 titlebarColor = rgb(15, 15, 15);
-	Uint32 inputsColor = rgb(63, 15, 15);
-	Uint32 outputsColor = rgb(63, 15, 15);
-	Uint32 expandButtonColor = rgb(95, 95, 95);
-	Uint32 textColor = rgb(255, 255, 255);
-	Uint32 outlineColor = rgb(127, 127, 127);
-	Uint32 outlineHeldColor = rgb(127, 255, 31);
-
-	if (label != BuiltInBlocks::LED && label != BuiltInBlocks::Toggle && label != BuiltInBlocks::Button)
+	if (label != BuiltInBlocks::LED && label != BuiltInBlocks::Toggle && label != BuiltInBlocks::Button && 
+		label != BuiltInBlocks::On && label != BuiltInBlocks::Off)
 	{
-		drawRect(surface, bx, by, w, h, 
-			label == BuiltInBlocks::On ? bgColorBright : bgColorOff); // bg
-		drawRect(surface, bx, by, w, fonth, titlebarColor); // titlebar
-		drawRect(surface, bx, by + fonth, fontw, h - fonth, inputsColor); // inputs
-		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, outputsColor); // outputs
+		drawRect(surface, bx, by, w, h, blockBgColor); // bg
+		drawRect(surface, bx, by, w, fonth, blockTitleColor); // titlebar
+		drawRect(surface, bx, by + fonth, fontw, h - fonth, blockInputsColor); // inputs
+		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, blockOutputsColor); // outputs
 		if (blocks.size())
 		{
 			// expand button
-			drawRect(surface, bx + w - fontw, by, fontw, fonth, expandButtonColor);
+			drawRect(surface, bx + w - fontw, by, fontw, fonth, blockButtonColor);
 			drawRect(surface, bx + w - fontw,
-				by + fonth / 2 - ceilf(fontw / 6.f), fontw, fontw / 3, textColor);
+				by + fonth / 2 - ceilf(fontw / 6.f), fontw, fontw / 3, blockTextColor);
 			if (!expand)
 				drawRect(surface, bx + w - fontw + fontw / 2 - floor(fontw / 6.f),
-					by + fonth / 2 - ceil(fontw / 2.f), fontw / 3, fontw, textColor);
+					by + fonth / 2 - ceil(fontw / 2.f), fontw / 3, fontw, blockTextColor);
 		}
-		drawText(surface, bx + fontw, by, fontsize, textColor, templs[label].name.data()); // title
+		drawText(surface, bx + fontw, by, fontsize, blockTextColor, templs[label].name.data()); // title
 
 		for (int i = 0; i < input.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(i, true);
 			drawTextA(surface, xy.x + fontw, xy.y, -1, 0, fontsize,
-				textColor, templs[label].input[i].data());
+				blockTextColor, templs[label].input[i].data());
 		}
 		for (int i = 0; i < output.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(i, false);
 			drawTextA(surface, xy.x - fontw, xy.y, 1, 0, fontsize,
-				textColor, templs[label].output[i].data());
+				blockTextColor, templs[label].output[i].data());
 		}
 
 		drawRectOut(surface, bx - 1, by - 1, w + 2, h + 2, 1,
-			held == this ? outlineHeldColor : outlineColor);
+			held == this ? blockOutlineHeldColor : blockOutlineColor);
 	}
 
 	if (expand)
@@ -319,52 +317,38 @@ void LogicBlock::drawSpecial(SDL_Surface* surface, LogicBlock* held, bool redraw
 	if (bx >= surface->w || by >= surface->h || bx + w < 0 || by + h < 0)
 		return;
 
-	Uint32 on = rgb(255, 255, 0);
-	Uint32 off = rgb(63, 63, 0);
-	Uint32 bgColorOn = rgb(63, 63, 63);
-	Uint32 bgColorBright = rgb(127, 127, 127);
-	Uint32 bgColorDark = rgb(23, 23, 23);
-	Uint32 bgColorOff = rgb(31, 31, 31);
-	Uint32 titlebarColor = rgb(15, 15, 15);
-	Uint32 inputsColor = rgb(63, 15, 15);
-	Uint32 outputsColor = rgb(63, 15, 15);
-	Uint32 expandButtonColor = rgb(95, 95, 95);
-	Uint32 textColor = rgb(255, 255, 255);
-	Uint32 outlineColor = rgb(127, 127, 127);
-	Uint32 outlineHeldColor = rgb(127, 255, 31);
-
 	if (label == BuiltInBlocks::LED)
 	{
 		if (redraw || changed)
 		{
-			drawRect(surface, bx, by, w, h, input[0].data ? bgColorBright : bgColorDark);
+			drawRect(surface, bx, by, w, h, input[0].data ? blockBgOnColor : blockBgOffColor);
 			if (held == this)
-				drawRectOut(surface, bx, by, w, h, 1, outlineHeldColor);
+				drawRectOut(surface, bx, by, w, h, 1, blockOutlineHeldColor);
 		}
 	}
-	else if (label == BuiltInBlocks::Button || label == BuiltInBlocks::Toggle)
+	else if (label == BuiltInBlocks::Button || label == BuiltInBlocks::Toggle || label == BuiltInBlocks::On || label == BuiltInBlocks::Off)
 	{
-		drawRect(surface, bx, by, w, h, output[0].data ? bgColorBright : bgColorDark);
-		drawRect(surface, bx, by, w, fonth, titlebarColor); // titlebar
-		drawRect(surface, bx, by + fonth, fontw, h - fonth, inputsColor); // inputs
-		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, outputsColor); // outputs
-		drawText(surface, bx + fontw, by, fontsize, textColor, templs[label].name.data()); // title
+		drawRect(surface, bx, by, w, h, output[0].data ? blockBgOnColor : blockBgOffColor);
+		drawRect(surface, bx, by, w, fonth, blockTitleColor); // titlebar
+		drawRect(surface, bx, by + fonth, fontw, h - fonth, blockInputsColor); // inputs
+		drawRect(surface, bx + w - fontw, by + fonth, fontw, h - fonth, blockOutputsColor); // outputs
+		drawText(surface, bx + fontw, by, fontsize, blockTextColor, templs[label].name.data()); // title
 
 		for (int i = 0; i < input.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(i, true);
 			drawTextA(surface, xy.x + fontw, xy.y, -1, 0, fontsize,
-				textColor, templs[label].input[i].data());
+				blockTextColor, templs[label].input[i].data());
 		}
 		for (int i = 0; i < output.size(); ++i)
 		{
 			XYCoord xy = getConnectionPos(i, false);
 			drawTextA(surface, xy.x - fontw, xy.y, 1, 0, fontsize,
-				textColor, templs[label].output[i].data());
+				blockTextColor, templs[label].output[i].data());
 		}
 
 		drawRectOut(surface, bx - 1, by - 1, w + 2, h + 2, 1,
-			held == this ? outlineHeldColor : outlineColor);
+			held == this ? blockOutlineHeldColor : blockOutlineColor);
 	}
 	else
 		if (expand)

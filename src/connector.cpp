@@ -4,6 +4,9 @@
 #include "../graphics/bulletinV1_font.h"
 #include "logicsim.h"
 
+Uint32 Connector::wireOnColor = 0;
+Uint32 Connector::wireOffColor = 0;
+
 Connector::Connector(LogicBlock* a, const std::string& aIndex, 
 	LogicBlock* b, const std::string& bIndex, bool aIn, bool bIn) :
 	a(a), b(b), aIn(aIn), bIn(bIn)
@@ -49,28 +52,21 @@ void Connector::draw(SDL_Surface* surface, int state)
 	if (hidden)
 		return;
 
-	Uint32 on = rgb(255, 255, 0);
-	Uint32 off = rgb(63, 63, 0);
-
 	WriteData* aport = getPort(true);
 	WriteData* bport = getPort(false);
-
-	Uint32 bgColorOn = rgb(63, 63, 63);
-	Uint32 bgColorBright = rgb(127, 127, 127);
-	Uint32 bgColorOff = rgb(31, 31, 31);
 
 	if ((int)aport[aIndex].data == state || state == -1 || state == -2)
 	{
 
-		Uint32 color = (aport[aIndex].data ? on : off);
-		Uint32 colorb = (bport[bIndex].data ? on : off);
+		Uint32 color = (aport[aIndex].data ? wireOnColor : wireOffColor);
+		Uint32 colorb = (bport[bIndex].data ? wireOnColor : wireOffColor);
 		XYCoord p0 = a->getConnectionPos(aIndex, aIn);
 		XYCoord p1 = b->getConnectionPos(bIndex, bIn);
 
 		if (state == -1) // draw as off
 		{
-			color = off;
-			colorb = off;
+			color = wireOffColor;
+			colorb = wireOffColor;
 		}
 			
 		int offset = (p1.y - b->getPos().y) / 2;

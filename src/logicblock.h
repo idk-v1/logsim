@@ -66,6 +66,7 @@ struct LogicBlock
 	LogicBlock(const std::string& in, const std::string& out, const std::string& label, bool exclReset = false);
 
 	void tick();
+	void tickRec();
 	void interact(int mousex, int mousey, int oldmousex, int oldmousey,
 		bool click, bool oldclick, bool& found, LogicBlock** held, bool& expand);
 

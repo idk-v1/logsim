@@ -41,7 +41,7 @@ LogicBlock::LogicBlock(const std::string& in, const std::string& out, const std:
 	++blockCount; 
 }
 
-void LogicBlock::tick()
+void LogicBlock::tickRec()
 {
 	switch (label)
 	{
@@ -83,7 +83,46 @@ void LogicBlock::tick()
 	}
 }
 
-void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick, bool& found, LogicBlock** held, bool& expanded)
+void LogicBlock::tick()
+{
+	switch (label)
+	{
+	case BuiltInBlocks::And: // and
+		output[0].data = input[0].data & input[1].data; break;
+	case BuiltInBlocks::Or: // or
+		output[0].data = input[0].data | input[1].data; break;
+	case BuiltInBlocks::Nor: // nor
+		output[0].data = ~(input[0].data | input[1].data) & 1; break;
+	case BuiltInBlocks::Nand: // nand
+		output[0].data = ~(input[0].data & input[1].data) & 1; break;
+	case BuiltInBlocks::Xnor: // xnor
+		output[0].data = ~(input[0].data != input[1].data) & 1; break;
+	case BuiltInBlocks::Xor: // xor
+		output[0].data = input[0].data != input[1].data; break;
+	case BuiltInBlocks::Not: // not
+		output[0].data = ~input[0].data & 1; break;
+	case BuiltInBlocks::Delay: // delay
+		output[0].data = input[0].data; break;
+	case BuiltInBlocks::LED: // led
+		changed = (input[0].lastdata != input[0].data);
+		input[0].lastdata = input[0].data;
+		output[0].data = input[0].data; break;
+	case BuiltInBlocks::On: // on
+	case BuiltInBlocks::Off: // off
+		break;
+	case BuiltInBlocks::Toggle: // toggle
+		changed = (output[0].lastdata != output[0].data);
+		output[0].lastdata = output[0].data;
+		break;
+	case BuiltInBlocks::Button: // button
+		changed = (output[0].lastdata != output[0].data);
+		output[0].lastdata = output[0].data;
+		output[0].data = 0; break;
+	}
+}
+
+void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, bool click, bool oldclick, 
+	bool& found, LogicBlock** held, bool& expanded)
 {
 	for (auto& b : blocks)
 		b.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick, found, held, expanded);
@@ -99,16 +138,23 @@ void LogicBlock::interact(int mousex, int mousey, int oldmousex, int oldmousey, 
 	bool clickOnce = click && !oldclick;
 	bool clickHold = click;
 
-	if (clickHold)
+	if (clickOnce)
 	{
-		if ((!*held && !found && mouseOverMove) || *held == this)
+		if (mouseOverMove)
+		{
+			found = true;
+			*held = this;
+		}
+	}
+	else if (clickHold)
+	{
+		if (held && *held == this)
 		{
 			x += (float)(mousex - oldmousex) / (float)posMul;
 			y += (float)(mousey - oldmousey) / (float)posMul;
 			x = std::max(5.f, x);
 			y = std::max(5.f, y);
 			found = true;
-			*held = this;
 		}
 	}
 
@@ -365,9 +411,9 @@ int LogicBlock::getConnectionIndex(const std::string& name, bool isInput)
 
 void LogicBlock::resetWrittenTo()
 {
-	uint64_t mask8 = 0x0101010101010101;
-	uint32_t mask4 = 0x01010101;
-	uint16_t mask2 = 0x0101;
+	uint64_t mask8 = 0x0505050505050505;
+	uint32_t mask4 = 0x05050505;
+	uint16_t mask2 = 0x0505;
 	if (input.size() == 1)
 	{
 		input[0].written = 0;
@@ -427,9 +473,9 @@ void LogicBlock::resetWrittenTo()
 
 void LogicBlock::resetWrittenToRec()
 {
-	uint64_t mask8 = 0x0101010101010101;
-	uint32_t mask4 = 0x01010101;
-	uint16_t mask2 = 0x0101;
+	uint64_t mask8 = 0x0505050505050505;
+	uint32_t mask4 = 0x05050505;
+	uint16_t mask2 = 0x0505;
 	int i = 0;
 	for (; i + 7 < input.size(); i += 8)
 		*((uint64_t*)&input[i]) &= mask8;

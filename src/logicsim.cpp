@@ -88,93 +88,6 @@ void LogicSim::connect(LogicBlock& a, const std::string& aIndex, LogicBlock& b,
 	}
 }
 
-bool LogicSim::sortConnections()
-{
-	if (!sorting)
-	{
-		sortProg = 0;
-		if (connectionsIn.size())
-			sorting |= 1;
-		if (connectionsOut.size())
-			sorting |= 2;
-	}
-
-	if (sorting & 1)
-	{
-		if (connectionsIn.size())
-		{
-			if (tempSortVec.size() == 0)
-				tempSortVec.reserve(connectionsIn.size());
-
-			bool found = false;
-			for (size_t i = 0; i < connectionsIn.size() - 1; ++i)
-			{
-				if (connectionsIn.back().a == connectionsIn[i].b &&
-					connectionsIn.back().aIndex == connectionsIn[i].bIndex)
-				{
-					std::swap(connectionsIn.back(), connectionsIn[i]);
-					found = true;
-					break;
-				}
-			}
-			if (!found)
-			{
-				++sortProg;
-				tempSortVec.push_back(connectionsIn.back());
-				connectionsIn.pop_back();
-			}
-		}
-		else
-		{
-			connectionsIn = tempSortVec;
-			tempSortVec.clear();
-			sorting &= 2;;
-			if (!sorting)
-				return true;
-		}
-	}
-	else if (sorting & 2)
-	{
-		if (connectionsOut.size())
-		{
-			if (tempSortVec.size() == 0)
-				tempSortVec.reserve(connectionsOut.size());
-
-			bool found = false;
-			for (size_t i = 0; i < connectionsOut.size() - 1; ++i)
-			{
-				if (connectionsOut.back().a == connectionsOut[i].b &&
-					connectionsOut.back().aIndex == connectionsOut[i].bIndex)
-				{
-					std::swap(connectionsOut.back(), connectionsOut[i]);
-					found = true;
-					break;
-				}
-			}
-			if (!found)
-			{
-				++sortProg;
-				tempSortVec.push_back(connectionsOut.back());
-				connectionsOut.pop_back();
-			}
-		}
-		else
-		{
-			connectionsOut = tempSortVec;
-			tempSortVec.clear();
-			sorting = false;
-			return true;
-		}
-	}
-	return false;
-}
-
-float LogicSim::getSortProg()
-{
-	return 100.f * (float)sortProg / 
-		(connectionsIn.size() + connectionsOut.size() + tempSortVec.size());
-}
-
 void LogicSim::buildFastBasicTick()
 {
 	fastBasicTick.reserve(LogicBlock::blockCount);
@@ -209,7 +122,7 @@ void LogicSim::tick()
 		for (size_t i = 0; i < basicBlockCount; ++i)
 			fastBasicTick[i]->tick();
 	else
-		board.tick();
+		board.tickRec();
 
 	for (auto& c : connectionsInOut)
 		visCount += c.tick();

@@ -35,11 +35,7 @@ int main()
 	bool left = false, right = false, up = false, down = false;
 	float velx = 0, vely = 0;
 
-	bool visableWires = true;
-
-	// hacky fix for oscillating flip flops at beginning
-	// idk how this fixes it
-	sim.reset();
+	bool visibleWires = true;
 
 	while (running)
 	{
@@ -90,8 +86,8 @@ int main()
 
 				case SDL_SCANCODE_R: sim.reset(); ticks = 0; break;
 
-				case SDL_SCANCODE_BACKSLASH: visableWires = !visableWires;
-					sim.setWireVisability(visableWires); break;
+				case SDL_SCANCODE_BACKSLASH: visibleWires = !visibleWires;
+					sim.setWireVisability(visibleWires); break;
 				}
 				break;
 

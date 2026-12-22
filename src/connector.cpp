@@ -100,9 +100,12 @@ void Connector::draw(SDL_Surface* surface, int state)
 			drawLineFromPoints(surface, w0x, w0y, w1x, w1y, color);
 		}
 
-		if (aport[aIndex].data || state == -1)
-			drawCircle(surface, p0.x, p0.y, LogicBlock::fontw / 2, color);
-		if (bport[bIndex].data || state == -1)
-			drawCircle(surface, p1.x, p1.y, LogicBlock::fontw / 2, colorb);
+		if (b->getLabelIndex() != BuiltInBlocks::LED)
+		{
+			if (aport[aIndex].data || state == -1)
+				drawCircle(surface, p0.x, p0.y, LogicBlock::fontw / 2, color);
+			if (bport[bIndex].data || state == -1)
+				drawCircle(surface, p1.x, p1.y, LogicBlock::fontw / 2, colorb);
+		}
 	}
 }

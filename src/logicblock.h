@@ -127,10 +127,11 @@ struct LogicBlock
 	static Uint32 blockOutlineColor;
 	static Uint32 blockOutlineHeldColor;
 
+	static std::vector<LogicTemplate> templs;
+
 private:
 	std::list<LogicBlock> blocks;
 
-	static std::vector<LogicTemplate> templs;
 	int findTempl(const std::string& name);
 
 

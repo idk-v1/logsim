@@ -1,6 +1,7 @@
 #include "logicsim.h"
 #include "customblocks.h"
 #include "program.h"
+#include "../graphics/bulletinV1_font.h"
 
 int main()
 {
@@ -51,12 +52,24 @@ int main()
 	size_t lastTime = SDL_GetTicks();
 	size_t deltaTime = 0, scrollDT = 0;
 	bool lagging = false;
+
+	size_t scrollTPS = 60;
+	size_t tpsWindow = 10;
+
 	bool pause = true;
 	bool running = true;
+
 	bool left = false, right = false, up = false, down = false;
 	float velx = 0, vely = 0;
 
+	float scroll = 0.f;
+	float scrollVel = 0.f;
+
 	bool visibleWires = true;
+
+	bool paletteVisible = false;
+	int paletteWidth = 200;
+	bool basicBlocks = true;
 
 	while (running)
 	{
@@ -109,6 +122,8 @@ int main()
 
 				case SDL_SCANCODE_BACKSLASH: visibleWires = !visibleWires;
 					sim.setWireVisability(visibleWires); break;
+
+				case SDL_SCANCODE_TAB: paletteVisible = !paletteVisible; break;
 				}
 				break;
 
@@ -125,6 +140,10 @@ int main()
 			case SDL_EVENT_MOUSE_BUTTON_DOWN: click = true; break;
 			case SDL_EVENT_MOUSE_BUTTON_UP: click = false; break;
 
+			case SDL_EVENT_MOUSE_WHEEL:
+				if (paletteVisible && event.wheel.mouse_x >= surface->w - paletteWidth)
+					scrollVel += event.wheel.y; break;
+
 			case SDL_EVENT_WINDOW_RESIZED:
 				width = event.window.data1;
 				height = event.window.data2;
@@ -134,29 +153,45 @@ int main()
 			}
 		}
 
-		sim.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick);
+		if (!paletteVisible || mousex < surface->w - paletteWidth)
+			sim.interact(mousex, mousey, oldmousex, oldmousey, click, oldclick);
+		else
+			sim.interact(mousex, mousey, oldmousex, oldmousey, false, false);
+
 
 		size_t nowTime = SDL_GetTicks();
 		deltaTime += nowTime - lastTime;
 		scrollDT += nowTime - lastTime;
-		while (scrollDT >= 1000 / 60)
+		while (scrollDT >= 1000 / scrollTPS)
 		{
-			scrollDT -= 1000 / 60;
+			scrollDT -= 1000 / scrollTPS;
 
 			velx += (left - right) * 2.f;
 			vely += (up - down) * 2.f;
 			velx *= 0.8f;
 			vely *= 0.8f;
 			sim.scroll(velx, vely);
+
+			scroll += scrollVel;
+			scrollVel *= 0.8f;
+			if (scroll > 0)
+			{
+				scrollVel -= 2.f;
+				if (scroll + scrollVel < 0)
+				{
+					scroll = 0;
+					scrollVel = 0;
+				}
+			}
 		}
 
 		if (cappedticks == 0)
 		{
-			if (deltaTime >= 1000 / 10)
+			if (deltaTime >= 1000 / tpsWindow)
 			{
-				tickCountIndex = (tickCountIndex + 1) % 10;
+				tickCountIndex = (tickCountIndex + 1) % tpsWindow;
 				tickCounts[tickCountIndex] = 0;
-				deltaTime -= 1000 / 10;
+				deltaTime -= 1000 / tpsWindow;
 			}
 			++tickCounts[tickCountIndex];
 			if (!pause)
@@ -178,9 +213,86 @@ int main()
 		}
 		lastTime = nowTime;
 
+		if (paletteVisible && click && !oldclick)
+		{
+			int palx = surface->w - paletteWidth;
+			if (mousex >= palx)
+			{
+				int basicx = palx + 10;
+				int basicy = 10;
+				int basicw = 65;
+				int basich = 20;
+				if (mousex >= basicx && mousex <= basicx + basicw &&
+					mousey >= basicy && mousey <= basicy + basich)
+				{
+					basicBlocks = true;
+					scroll = 0;
+				}
+				int compoundx = palx + 10 + 85;
+				int compoundy = 10;
+				int compoundw = 100;
+				int compoundh = 20;
+				if (mousex >= compoundx && mousex <= compoundx + compoundw &&
+					mousey >= compoundy && mousey <= compoundy + compoundh)
+				{
+					basicBlocks = false;
+					scroll = 0;
+				}
+			}
+		}
+
 		if (surface)
 		{
 			sim.draw(surface, pause);
+
+			if (paletteVisible)
+			{
+				int spacing = 10;
+				int palx = surface->w - paletteWidth;
+
+				drawRect(surface, palx, 0, paletteWidth, surface->h, LogicBlock::blockBgOffColor);
+				drawRect(surface, palx, 0, 2, surface->h, LogicBlock::blockOutlineColor);
+
+				int blockx = palx + spacing;
+				int blocky = spacing * 4 + scroll * 5.f;
+
+				// scrolling library
+				int start = basicBlocks ? 0 : BuiltInBlocks::Max + 1;
+				int end = basicBlocks ? BuiltInBlocks::Max : LogicBlock::templs.size();
+				for (int i = start; i < end; ++i)
+				{
+					LogicTemplate& tmpl = LogicBlock::templs[i];
+
+					if (blocky >= surface->h)
+						break;
+
+					Uint32 textw = 0;
+					Uint32 texth = 0;
+					getTextSize(tmpl.name.data(), 1, &textw, &texth);
+					int blockw = textw + font_w * 2;
+					int blockh = texth + font_h * 
+						std::max(tmpl.input.size(), tmpl.output.size());
+					drawRect(surface, blockx, blocky, blockw, font_h, LogicBlock::blockTitleColor);
+					drawRect(surface, blockx, blocky + font_h, blockw, blockh, LogicBlock::blockBgColor);
+					drawText(surface, blockx + font_w, blocky, 1, LogicBlock::blockTextColor, tmpl.name.data());
+					for (int ii = 0; ii < tmpl.input.size(); ++ii)
+						drawCircleA(surface, blockx, blocky + (ii + 1) * font_h, -1, -1, font_w / 2, Connector::wireOffColor);
+					for (int ii = 0; ii < tmpl.output.size(); ++ii)
+						drawCircleA(surface, blockx + blockw - font_w, blocky + (ii + 1) * font_h, -1, -1, font_w / 2, Connector::wireOffColor);
+					drawRectOut(surface, blockx, blocky, blockw, blockh, 1, LogicBlock::blockOutlineColor);
+
+					blocky += blockh + spacing;
+				}
+
+				// basic / compound buttons
+				drawRect(surface, palx, 0, paletteWidth, 40, LogicBlock::blockBgColor);
+				drawText(surface, palx + 13, 13, 1, LogicBlock::blockTextColor, "Basic");
+				drawText(surface, palx + 13 + 85, 13, 1, LogicBlock::blockTextColor, "Compound");
+				drawRectOut(surface, palx + 10 - 1, 10 - 1, 65 + 2, 20 + 2, 2,
+					basicBlocks ? LogicBlock::blockOutlineHeldColor : LogicBlock::blockOutlineColor);
+				drawRectOut(surface, palx + 10 + 85 - 1, 10 - 1, 100 + 2, 20 + 2, 2,
+					!basicBlocks ? LogicBlock::blockOutlineHeldColor : LogicBlock::blockOutlineColor);
+			}
 
 			LogicBlock* held = sim.getHeld();
 			if (held)
@@ -201,7 +313,7 @@ int main()
 				if (cappedticks == 0)
 				{
 					size_t tps = 0;
-					for (int i = 0; i < 10; ++i)
+					for (int i = 0; i < tpsWindow; ++i)
 						if (tickCountIndex != i)
 							tps += tickCounts[i];
 					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, textColor, "TPS: %llu", tps);

@@ -29,6 +29,8 @@ int main()
 	LogicBlock::blockOutlineColor = rgb(127, 127, 127);
 	LogicBlock::blockOutlineHeldColor = rgb(127, 255, 31);
 
+	Uint32 textColor = rgb(255, 255, 255);
+	Uint32 warningTextColor = rgb(255, 0, 0);
 
 
 #include "cpuconnections.h"
@@ -183,17 +185,17 @@ int main()
 			LogicBlock* held = sim.getHeld();
 			if (held)
 			{
-				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 3, 1, rgb(255, 255, 255), "Held: %s", held->getLabel().data());
-				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 1, 1, rgb(255, 255, 255), "Pos: %.1f, %.1f", held->getRelPos().x, held->getRelPos().y);
+				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 3, 1, textColor, "Held: %s", held->getLabel().data());
+				drawTextFA(surface, surface->w - 1, surface->h - 1, 1, 1, 1, textColor, "Pos: %.1f, %.1f", held->getRelPos().x, held->getRelPos().y);
 			}
 
-			drawTextFA(surface, 0, surface->h - 1, -1, 5, 1, rgb(255, 255, 255), "Blocks: %llu", LogicBlock::blockCount);
-			drawTextFA(surface, 0, surface->h - 1, -1, 7, 1, rgb(255, 255, 255), "Wires: %llu", sim.getWireCount());
-			drawTextFA(surface, 0, surface->h - 1, -1, 9, 1, rgb(255, 255, 255), "Vis Wires: %llu", sim.getVisWireCount());
+			drawTextFA(surface, 0, surface->h - 1, -1, 5, 1, textColor, "Blocks: %llu", LogicBlock::blockCount);
+			drawTextFA(surface, 0, surface->h - 1, -1, 7, 1, textColor, "Wires: %llu", sim.getWireCount());
+			drawTextFA(surface, 0, surface->h - 1, -1, 9, 1, textColor, "Vis Wires: %llu", sim.getVisWireCount());
 
-			drawTextFA(surface, 0, surface->h - 1, -1, 3, 1, rgb(255, 255, 255), "Ticks: %llu", ticks);
+			drawTextFA(surface, 0, surface->h - 1, -1, 3, 1, textColor, "Ticks: %llu", ticks);
 			if (pause)
-				drawTextA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "Paused");
+				drawTextA(surface, 0, surface->h - 1, -1, 1, 1, textColor, "Paused");
 			else
 			{
 				if (cappedticks == 0)
@@ -202,11 +204,12 @@ int main()
 					for (int i = 0; i < 10; ++i)
 						if (tickCountIndex != i)
 							tps += tickCounts[i];
-					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
+					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, textColor, "TPS: %llu", tps);
 				}
 				else
 				{
-					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, lagging ? rgb(255, 0, 0) : rgb(255, 255, 255), "TPS: %llu", cappedticks);
+					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, 
+						lagging ? warningTextColor : textColor, "TPS: %llu", cappedticks);
 				}
 			}
 
@@ -214,8 +217,8 @@ int main()
 			if (pause)
 				SDL_Delay(10);
 		}
-		else if (pause)
-			SDL_Delay(100);
+		else
+			SDL_Delay(50);
 	}
 	SDL_DestroyWindow(window);
 

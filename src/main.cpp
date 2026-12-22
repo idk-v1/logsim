@@ -42,10 +42,13 @@ int main()
 	bool oldclick = false;
 	
 	size_t ticks = 0;
-	size_t tps = 30;
 	int cappedticks = 1;
+	size_t tickCounts[10] = { 0 };
+	size_t tickCountIndex = 0;
+
 	size_t lastTime = SDL_GetTicks();
 	size_t deltaTime = 0, scrollDT = 0;
+	bool lagging = false;
 	bool pause = true;
 	bool running = true;
 	bool left = false, right = false, up = false, down = false;
@@ -144,18 +147,26 @@ int main()
 			vely *= 0.8f;
 			sim.scroll(velx, vely);
 		}
-		if (deltaTime >= 1000 / tps)
+
+		if (cappedticks == 0)
 		{
-			deltaTime -= 1000 / tps;
-			if (cappedticks == 0)
+			if (deltaTime >= 1000 / 10)
 			{
-				if (deltaTime >= 1000 / tps)
-					tps = std::max(tps - 1, 1ull);
-				else
-					++tps;
+				tickCountIndex = (tickCountIndex + 1) % 10;
+				tickCounts[tickCountIndex] = 0;
+				deltaTime -= 1000 / 10;
 			}
-			else
-				tps = cappedticks;
+			++tickCounts[tickCountIndex];
+			if (!pause)
+			{
+				sim.tick();
+				++ticks;
+			}
+		}
+		else if (deltaTime >= 1000 / cappedticks)
+		{
+			deltaTime -= 1000 / cappedticks;
+			lagging = (deltaTime >= 1000 / cappedticks);
 
 			if (!pause)
 			{
@@ -184,7 +195,20 @@ int main()
 			if (pause)
 				drawTextA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "Paused");
 			else
-				drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
+			{
+				if (cappedticks == 0)
+				{
+					size_t tps = 0;
+					for (int i = 0; i < 10; ++i)
+						if (tickCountIndex != i)
+							tps += tickCounts[i];
+					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, rgb(255, 255, 255), "TPS: %llu", tps);
+				}
+				else
+				{
+					drawTextFA(surface, 0, surface->h - 1, -1, 1, 1, lagging ? rgb(255, 0, 0) : rgb(255, 255, 255), "TPS: %llu", cappedticks);
+				}
+			}
 
 			SDL_UpdateWindowSurface(window);
 			if (pause)
